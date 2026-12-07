@@ -68,6 +68,13 @@ Built with C#, .NET 9, WPF, `Windows.Data.Pdf`, `UglyToad.PdfPig`, `PDFsharp-WPF
    - **PDF Reader, Annotations & Text Editing**: Continuous/single-page views, pinch-to-zoom, thumbnails, TOC, search, sticky notes, highlights/underlines/strikes/shapes/freehand draw, and in-place PDF text replacement (`PdfRenderer` + `PdfBox-Android`).
    - **Office & Media Viewers**: Word (`.doc`/`.docx`), PowerPoint (`.ppt`/`.pptx`) with full-screen present mode, Excel/Spreadsheets (`.xls`/`.xlsx`/`.csv`) with multi-sheet tabs and formula bar, and Images (`.png`/`.jpg`/`.webp`/`.bmp`/`.gif`).
 
+### iOS (iPhone & iPad — iOS 16+) & macOS (macOS 13+)
+Native Swift & SwiftUI apps live in [`apple/`](apple/):
+- **Shared Core (`apple/ClearOfficeCore/`)**: Pure Swift 5.9 package using `PDFKit`, CoreGraphics/CoreText, Apple `Vision` (`VNRecognizeTextRequest`) OCR, `Compression` zlib OOXML parsing (`.docx`, `.pptx`, `.xlsx`, `.csv`, `.doc`/`.ppt`/`.xls` fallbacks), `ImageIO`/`CGImageSource` EXIF extraction, security-scoped bookmarks, and `SQLite3` history (`clearoffice_history.db`).
+- **iPhone (`apple/iOS/`)**: Matches the Stitch Mobile UI (`Home`, `Recents`, `Files`, `History`, `Settings`, PDF Reader, Annotation Mode, Text Editing Mode, PDF Search, Word/PowerPoint/Excel/Image viewers, Light & Dark themes).
+- **iPad (`apple/iOS/Views/iPadWorkspaceView.swift`)**: Adapts cleanly to large displays with `NavigationSplitView`, multi-document tab strip, Quick Formats rail, thumbnail sidebar, trackpad/keyboard shortcuts (`⌘O`), and `PencilKit` Apple Pencil annotation support.
+- **macOS (`apple/macOS/`)**: Native macOS desktop window (`.windowStyle(.titleBar)` + traffic-light controls), native Menu Bar (`⌘O`, `⌘W`, `⌘S`, `⇧⌘S`, `⌘P`, `⌘F`, `⌘+`/`-`/`0`, `⌃⌘L`, `⌃⌘I`), Finder open-with / drag-and-drop, multi-tab workspace, 4-tab left sidebar, 5-color annotation bar, right properties inspector, Document Library (`Add Folder`), History, and 5-tab Settings.
+
 ---
 
 ## Building from Source
@@ -106,6 +113,32 @@ cd android
 .\gradlew.bat assembleRelease
 ```
 The release APK is written to `android\app\build\outputs\apk\release\app-release.apk`.
+
+### Apple (iOS & macOS) Prerequisites & Build
+Requires a Mac running **macOS 13+** with **Xcode 15+** (and an Apple Developer Team ID / signing identity for signed `.ipa` distribution or notarized `.dmg`).
+
+1. **Open in Xcode**:
+   ```bash
+   open apple/ClearOfficeViewer.xcodeproj
+   ```
+   Select scheme **`ClearOfficeViewer-iOS`** (iPhone/iPad) or **`ClearOfficeViewer-macOS`** (Universal Mac app).
+2. **Run Core Unit Tests**:
+   ```bash
+   cd apple/ClearOfficeCore
+   swift test
+   ```
+3. **Build & Package macOS DMG**:
+   ```bash
+   chmod +x apple/scripts/build-macos-dmg.sh
+   ./apple/scripts/build-macos-dmg.sh
+   # Optional signing & notarization:
+   # APPLE_TEAM_ID=YOURTEAMID APPLE_DEVELOPER_ID_APP="Developer ID Application: ..." APPLE_NOTARY_PROFILE="notary" ./apple/scripts/build-macos-dmg.sh
+   ```
+4. **Build iOS Archive & IPA**:
+   ```bash
+   chmod +x apple/scripts/build-ios-ipa.sh
+   APPLE_TEAM_ID=YOURTEAMID IOS_EXPORT_METHOD=app-store-connect ./apple/scripts/build-ios-ipa.sh
+   ```
 
 ---
 

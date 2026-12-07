@@ -23,6 +23,14 @@ android/**/build/
 *.aab
 *.jks
 *.keystore
+apple/.build/
+apple/DerivedData/
+apple/dist/
+apple/**/xcuserdata/
+*.xcuserstate
+*.xcarchive
+*.ipa
+*.dmg
 !assets/screenshots/*.png
 !assets/icon/*.ico
 !assets/icon/*.png

@@ -1,0 +1,446 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		B00100010000000000000001 /* ClearOfficeTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00100010000000000000001 /* ClearOfficeTheme.swift */; };
+		B00100020000000000000002 /* ClearOfficeWorkspaceModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00100020000000000000002 /* ClearOfficeWorkspaceModel.swift */; };
+		B00100030000000000000003 /* ClearOfficeiOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00100030000000000000003 /* ClearOfficeiOSApp.swift */; };
+		B00100040000000000000004 /* MobileLibraryViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00100040000000000000004 /* MobileLibraryViews.swift */; };
+		B00100050000000000000005 /* iPadWorkspaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00100050000000000000005 /* iPadWorkspaceView.swift */; };
+		B00100060000000000000006 /* PdfMobileViewerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00100060000000000000006 /* PdfMobileViewerView.swift */; };
+		B00100070000000000000007 /* OfficeMobileViewers.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00100070000000000000007 /* OfficeMobileViewers.swift */; };
+		B00100080000000000000008 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F00100100000000000000010 /* Assets.xcassets */; };
+		B00100090000000000000009 /* ClearOfficeCore in Frameworks */ = {isa = PBXBuildFile; productRef = P00100010000000000000001 /* ClearOfficeCore */; };
+		B00200010000000000000001 /* ClearOfficeTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00100010000000000000001 /* ClearOfficeTheme.swift */; };
+		B00200020000000000000002 /* ClearOfficeWorkspaceModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00100020000000000000002 /* ClearOfficeWorkspaceModel.swift */; };
+		B00200030000000000000003 /* ClearOfficeMacApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00200010000000000000001 /* ClearOfficeMacApp.swift */; };
+		B00200040000000000000004 /* macOSMainWindowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00200020000000000000002 /* macOSMainWindowView.swift */; };
+		B00200050000000000000005 /* MacPdfWorkspaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00200030000000000000003 /* MacPdfWorkspaceView.swift */; };
+		B00200060000000000000006 /* MacOfficeViewers.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00200040000000000000004 /* MacOfficeViewers.swift */; };
+		B00200080000000000000008 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F00100100000000000000010 /* Assets.xcassets */; };
+		B00200090000000000000009 /* ClearOfficeCore in Frameworks */ = {isa = PBXBuildFile; productRef = P00100020000000000000002 /* ClearOfficeCore */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A00100010000000000000001 /* ClearOfficeViewer-iOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "ClearOfficeViewer-iOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		A00200010000000000000001 /* ClearOfficeViewer.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ClearOfficeViewer.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F00100010000000000000001 /* ClearOfficeTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClearOfficeTheme.swift; sourceTree = "<group>"; };
+		F00100020000000000000002 /* ClearOfficeWorkspaceModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClearOfficeWorkspaceModel.swift; sourceTree = "<group>"; };
+		F00100030000000000000003 /* ClearOfficeiOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClearOfficeiOSApp.swift; sourceTree = "<group>"; };
+		F00100040000000000000004 /* MobileLibraryViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileLibraryViews.swift; sourceTree = "<group>"; };
+		F00100050000000000000005 /* iPadWorkspaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iPadWorkspaceView.swift; sourceTree = "<group>"; };
+		F00100060000000000000006 /* PdfMobileViewerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PdfMobileViewerView.swift; sourceTree = "<group>"; };
+		F00100070000000000000007 /* OfficeMobileViewers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfficeMobileViewers.swift; sourceTree = "<group>"; };
+		F00100080000000000000008 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F00100100000000000000010 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F00200010000000000000001 /* ClearOfficeMacApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClearOfficeMacApp.swift; sourceTree = "<group>"; };
+		F00200020000000000000002 /* macOSMainWindowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = macOSMainWindowView.swift; sourceTree = "<group>"; };
+		F00200030000000000000003 /* MacPdfWorkspaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacPdfWorkspaceView.swift; sourceTree = "<group>"; };
+		F00200040000000000000004 /* MacOfficeViewers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacOfficeViewers.swift; sourceTree = "<group>"; };
+		F00200050000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F00200060000000000000006 /* ClearOfficeViewer.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ClearOfficeViewer.entitlements; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		FB0100010000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B00100090000000000000009 /* ClearOfficeCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FB0200010000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B00200090000000000000009 /* ClearOfficeCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		G00000010000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				G00100010000000000000001 /* SharedTheme */,
+				G00200010000000000000001 /* iOS */,
+				G00300010000000000000001 /* macOS */,
+				F00100100000000000000010 /* Assets.xcassets */,
+				G99900010000000000000001 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		G00100010000000000000001 /* SharedTheme */ = {
+			isa = PBXGroup;
+			children = (
+				F00100010000000000000001 /* ClearOfficeTheme.swift */,
+				F00100020000000000000002 /* ClearOfficeWorkspaceModel.swift */,
+			);
+			path = SharedTheme;
+			sourceTree = "<group>";
+		};
+		G00200010000000000000001 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				F00100030000000000000003 /* ClearOfficeiOSApp.swift */,
+				F00100080000000000000008 /* Info.plist */,
+				G00200020000000000000002 /* Views */,
+			);
+			path = iOS;
+			sourceTree = "<group>";
+		};
+		G00200020000000000000002 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				F00100040000000000000004 /* MobileLibraryViews.swift */,
+				F00100050000000000000005 /* iPadWorkspaceView.swift */,
+				F00100060000000000000006 /* PdfMobileViewerView.swift */,
+				F00100070000000000000007 /* OfficeMobileViewers.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		G00300010000000000000001 /* macOS */ = {
+			isa = PBXGroup;
+			children = (
+				F00200010000000000000001 /* ClearOfficeMacApp.swift */,
+				F00200050000000000000005 /* Info.plist */,
+				F00200060000000000000006 /* ClearOfficeViewer.entitlements */,
+				G00300020000000000000002 /* Views */,
+			);
+			path = macOS;
+			sourceTree = "<group>";
+		};
+		G00300020000000000000002 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				F00200020000000000000002 /* macOSMainWindowView.swift */,
+				F00200030000000000000003 /* MacPdfWorkspaceView.swift */,
+				F00200040000000000000004 /* MacOfficeViewers.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		G99900010000000000000001 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A00100010000000000000001 /* ClearOfficeViewer-iOS.app */,
+				A00200010000000000000001 /* ClearOfficeViewer.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		T00100010000000000000001 /* ClearOfficeViewer-iOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C00100010000000000000001 /* Build configuration list for PBXNativeTarget "ClearOfficeViewer-iOS" */;
+			buildPhases = (
+				S00100010000000000000001 /* Sources */,
+				FB0100010000000000000001 /* Frameworks */,
+				R00100010000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "ClearOfficeViewer-iOS";
+			packageProductDependencies = (
+				P00100010000000000000001 /* ClearOfficeCore */,
+			);
+			productName = ClearOfficeViewer;
+			productReference = A00100010000000000000001 /* ClearOfficeViewer-iOS.app */;
+			productType = "com.apple.product-type.application";
+		};
+		T00200010000000000000001 /* ClearOfficeViewer-macOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C00200010000000000000001 /* Build configuration list for PBXNativeTarget "ClearOfficeViewer-macOS" */;
+			buildPhases = (
+				S00200010000000000000001 /* Sources */,
+				FB0200010000000000000001 /* Frameworks */,
+				R00200010000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "ClearOfficeViewer-macOS";
+			packageProductDependencies = (
+				P00100020000000000000002 /* ClearOfficeCore */,
+			);
+			productName = ClearOfficeViewer;
+			productReference = A00200010000000000000001 /* ClearOfficeViewer.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		PRJ000010000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					T00100010000000000000001 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					T00200010000000000000001 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = C00000010000000000000001 /* Build configuration list for PBXProject "ClearOfficeViewer" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = G00000010000000000000001;
+			packageReferences = (
+				PKGREF010000000000000001 /* XCLocalSwiftPackageReference "ClearOfficeCore" */,
+			);
+			productRefGroup = G99900010000000000000001 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				T00100010000000000000001 /* ClearOfficeViewer-iOS */,
+				T00200010000000000000001 /* ClearOfficeViewer-macOS */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		R00100010000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B00100080000000000000008 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		R00200010000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B00200080000000000000008 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		S00100010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B00100010000000000000001 /* ClearOfficeTheme.swift in Sources */,
+				B00100020000000000000002 /* ClearOfficeWorkspaceModel.swift in Sources */,
+				B00100030000000000000003 /* ClearOfficeiOSApp.swift in Sources */,
+				B00100040000000000000004 /* MobileLibraryViews.swift in Sources */,
+				B00100050000000000000005 /* iPadWorkspaceView.swift in Sources */,
+				B00100060000000000000006 /* PdfMobileViewerView.swift in Sources */,
+				B00100070000000000000007 /* OfficeMobileViewers.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		S00200010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B00200010000000000000001 /* ClearOfficeTheme.swift in Sources */,
+				B00200020000000000000002 /* ClearOfficeWorkspaceModel.swift in Sources */,
+				B00200030000000000000003 /* ClearOfficeMacApp.swift in Sources */,
+				B00200040000000000000004 /* macOSMainWindowView.swift in Sources */,
+				B00200050000000000000005 /* MacPdfWorkspaceView.swift in Sources */,
+				B00200060000000000000006 /* MacOfficeViewers.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		BC0000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				MARKETING_VERSION = 2.0.0;
+				CURRENT_PROJECT_VERSION = 200;
+				SWIFT_VERSION = 5.9;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		BC0000020000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				MARKETING_VERSION = 2.0.0;
+				CURRENT_PROJECT_VERSION = 200;
+				SWIFT_VERSION = 5.9;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		BC0100010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 200;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = iOS/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.clearoffice.viewer.ios;
+				PRODUCT_NAME = ClearOfficeViewer;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		BC0100020000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 200;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = iOS/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.clearoffice.viewer.ios;
+				PRODUCT_NAME = ClearOfficeViewer;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		BC0200010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = macOS/ClearOfficeViewer.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 200;
+				ENABLE_APP_SANDBOX = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = macOS/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.clearoffice.viewer.mac;
+				PRODUCT_NAME = ClearOfficeViewer;
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_VERSION = 5.9;
+			};
+			name = Debug;
+		};
+		BC0200020000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = macOS/ClearOfficeViewer.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 200;
+				ENABLE_APP_SANDBOX = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = macOS/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.clearoffice.viewer.mac;
+				PRODUCT_NAME = ClearOfficeViewer;
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_VERSION = 5.9;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		C00000010000000000000001 /* Build configuration list for PBXProject "ClearOfficeViewer" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BC0000010000000000000001 /* Debug */,
+				BC0000020000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C00100010000000000000001 /* Build configuration list for PBXNativeTarget "ClearOfficeViewer-iOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BC0100010000000000000001 /* Debug */,
+				BC0100020000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C00200010000000000000001 /* Build configuration list for PBXNativeTarget "ClearOfficeViewer-macOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BC0200010000000000000001 /* Debug */,
+				BC0200020000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		PKGREF010000000000000001 /* XCLocalSwiftPackageReference "ClearOfficeCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ClearOfficeCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		P00100010000000000000001 /* ClearOfficeCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ClearOfficeCore;
+		};
+		P00100020000000000000002 /* ClearOfficeCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ClearOfficeCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = PRJ000010000000000000001 /* Project object */;
+}
