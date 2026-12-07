@@ -6,11 +6,13 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+    <PackageReference Include="SixLabors.ImageSharp" Version="2.1.11" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ClearOfficeViewer.Core\ClearOfficeViewer.Core.csproj" />
     <ProjectReference Include="..\ClearOfficeViewer.PdfEngine\ClearOfficeViewer.PdfEngine.csproj" />
     <ProjectReference Include="..\ClearOfficeViewer.DocumentEngine\ClearOfficeViewer.DocumentEngine.csproj" />
     <ProjectReference Include="..\ClearOfficeViewer.PresentationEngine\ClearOfficeViewer.PresentationEngine.csproj" />
+    <ProjectReference Include="..\ClearOfficeViewer.SpreadsheetEngine\ClearOfficeViewer.SpreadsheetEngine.csproj" />
   </ItemGroup>
 </Project>

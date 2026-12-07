@@ -11,19 +11,42 @@
   <Grid>
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <!-- Compact inline Find bar (Ctrl+F) -->
-    <Border x:Name="FindBar"
+    <!-- Scanned / Image-Only OCR Notice Banner -->
+    <Border x:Name="ScannedOcrBanner"
             Grid.Row="0"
+            Visibility="Collapsed"
+            Background="#FFF8E1"
+            BorderBrush="#F59E0B"
+            BorderThickness="0,0,0,1"
+            Padding="12,7">
+      <DockPanel>
+        <Button DockPanel.Dock="Right"
+                Content="Dismiss"
+                Padding="8,2"
+                FontSize="11.5"
+                Click="DismissOcrBanner_Click" />
+        <TextBlock Text="This page appears to be scanned or image-based. OCR is required before existing text can be selected or edited. You can still add new text boxes, highlights, or drawings."
+                   Foreground="#78350F"
+                   FontSize="12"
+                   TextWrapping="Wrap"
+                   VerticalAlignment="Center" />
+      </DockPanel>
+    </Border>
+
+    <!-- Compact fallback Find bar (used only if shell search sidebar isn't attached) -->
+    <Border x:Name="FindBar"
+            Grid.Row="1"
             Visibility="Collapsed"
             HorizontalAlignment="Right"
             Margin="0,8,20,4"
             Padding="8,6"
-            CornerRadius="6"
-            Background="{DynamicResource SolidBackgroundFillColorSecondaryBrush}"
-            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+            CornerRadius="4"
+            Background="{DynamicResource ToolbarBrush}"
+            BorderBrush="{DynamicResource BorderBrush}"
             BorderThickness="1">
       <StackPanel Orientation="Horizontal">
         <TextBox x:Name="FindTextBox"
@@ -45,7 +68,7 @@
     </Border>
 
     <ScrollViewer x:Name="MainScrollViewer"
-                  Grid.Row="1"
+                  Grid.Row="2"
                   Background="Transparent"
                   HorizontalScrollBarVisibility="Auto"
                   VerticalScrollBarVisibility="Auto"
@@ -54,6 +77,10 @@
       <ScrollViewer.ContextMenu>
         <ContextMenu>
           <MenuItem Header="Copy Selected Text" InputGestureText="Ctrl+C" Click="CopyMenuItem_Click" />
+          <MenuItem Header="Highlight Selection" Click="HighlightSelectionMenuItem_Click" />
+          <MenuItem Header="Underline Selection" Click="UnderlineSelectionMenuItem_Click" />
+          <MenuItem Header="Strikethrough Selection" Click="StrikethroughSelectionMenuItem_Click" />
+          <MenuItem Header="Edit Selected PDF Text..." Click="EditSelectionMenuItem_Click" />
           <MenuItem Header="Clear Selection" Click="ClearSelectionMenuItem_Click" />
           <Separator />
           <MenuItem Header="Find in PDF..." InputGestureText="Ctrl+F" Click="FindMenuItem_Click" />
@@ -62,7 +89,7 @@
       </ScrollViewer.ContextMenu>
       <StackPanel x:Name="PagesPanel"
                   HorizontalAlignment="Center"
-                  Margin="24,16,24,24" />
+                  Margin="24,20,24,28" />
     </ScrollViewer>
   </Grid>
 </UserControl>

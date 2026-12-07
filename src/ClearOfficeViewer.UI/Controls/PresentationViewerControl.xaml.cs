@@ -14,6 +14,8 @@ public partial class PresentationViewerControl : UserControl, IViewerControl
     private DefaultZoomBehavior? _pendingDefaultZoom;
     private int _currentIndex;
     private double _zoom = 1.0;
+    private readonly List<ViewerSearchResult> _searchResults = [];
+    private int _activeSearchIndex = -1;
     private bool _disposed;
 
     public event EventHandler? StatusChanged;
@@ -23,9 +25,18 @@ public partial class PresentationViewerControl : UserControl, IViewerControl
         : $"Slide {_currentIndex + 1} / {_presentation.Slides.Count}";
 
     public double ZoomPercent => Math.Round(_zoom * 100.0);
-    public bool SupportsFind => false;
+    public int CurrentPageNumber => _currentIndex + 1;
+    public int TotalPagesOrSlides => _presentation?.Slides.Count ?? 0;
+    public bool SupportsFind => true;
     public bool SupportsPrint => true;
     public bool SupportsPresentation => _presentation != null && _presentation.Slides.Count > 0;
+    public bool SupportsSave => false;
+    public bool SupportsRotate => false;
+    public bool SupportsPageLayout => false;
+    public bool SupportsAnnotations => false;
+    public bool HasUnsavedChanges => false;
+    public int UnsavedChangeCount => 0;
+    public PdfPageLayoutMode PageLayout { get; set; } = PdfPageLayoutMode.SinglePage;
 
     public PresentationViewerControl()
     {
@@ -190,6 +201,92 @@ public partial class PresentationViewerControl : UserControl, IViewerControl
     }
 
     public void ShowFind() { }
+
+    public void FirstPage() => SelectSlide(0);
+    public void PreviousPage() => PreviousSlide();
+    public void NextPage() => NextSlide();
+    public void LastPage() => SelectSlide((_presentation?.Slides.Count ?? 1) - 1);
+    public void GoToPage(int pageNumber) => SelectSlide(pageNumber - 1);
+    public void RotateClockwise() { }
+    public Task SaveAsync(string? outputPath = null, CancellationToken ct = default) => Task.CompletedTask;
+
+    public ViewerDocumentInfo GetDocumentInfo()
+    {
+        if (_presentation == null)
+            return new ViewerDocumentInfo("PPTX", "—", "—", 0, 0);
+
+        long size = 0;
+        try { if (System.IO.File.Exists(_presentation.FilePath)) size = new System.IO.FileInfo(_presentation.FilePath).Length; } catch { }
+        double wIn = _presentation.SlideWidthDip / 96.0;
+        double hIn = _presentation.SlideHeightDip / 96.0;
+        return new ViewerDocumentInfo(
+            _presentation.SourceFormatLabel,
+            $"{wIn:0.0} × {hIn:0.0} in",
+            $"{_presentation.Slides.Count} slides",
+            size,
+            _presentation.Slides.Count);
+    }
+
+    public IReadOnlyList<ViewerSearchResult> ExecuteSearch(string query, bool matchCase, bool wholeWord)
+    {
+        _searchResults.Clear();
+        _activeSearchIndex = -1;
+        if (_presentation == null || string.IsNullOrWhiteSpace(query))
+            return [];
+
+        var cmp = matchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+        foreach (var slide in _presentation.Slides)
+        {
+            var texts = slide.Elements.OfType<SlideTextShapeElement>()
+                .SelectMany(e => e.Paragraphs)
+                .Select(p => string.Concat(p.Runs.Select(r => r.Text)));
+            foreach (string line in texts)
+            {
+                if (string.IsNullOrWhiteSpace(line)) continue;
+                int idx = line.IndexOf(query, cmp);
+                if (idx >= 0)
+                {
+                    if (wholeWord)
+                    {
+                        bool leftOk = idx == 0 || !char.IsLetterOrDigit(line[idx - 1]);
+                        int endPos = idx + query.Length;
+                        bool rightOk = endPos >= line.Length || !char.IsLetterOrDigit(line[endPos]);
+                        if (!leftOk || !rightOk) continue;
+                    }
+                    _searchResults.Add(new ViewerSearchResult(_searchResults.Count, slide.SlideNumber, line.Trim(), $"Slide {slide.SlideNumber}"));
+                }
+            }
+        }
+
+        if (_searchResults.Count > 0)
+        {
+            _activeSearchIndex = 0;
+            SelectSlide(_searchResults[0].PageNumber - 1);
+        }
+        return _searchResults.ToList();
+    }
+
+    public int ActiveSearchIndex => _activeSearchIndex;
+
+    public void NavigateSearchMatch(int delta)
+    {
+        if (_searchResults.Count == 0) return;
+        _activeSearchIndex = (_activeSearchIndex + delta + _searchResults.Count) % _searchResults.Count;
+        SelectSlide(_searchResults[_activeSearchIndex].PageNumber - 1);
+    }
+
+    public void JumpToSearchMatch(int index)
+    {
+        if (index < 0 || index >= _searchResults.Count) return;
+        _activeSearchIndex = index;
+        SelectSlide(_searchResults[_activeSearchIndex].PageNumber - 1);
+    }
+
+    public void ClearSearch()
+    {
+        _searchResults.Clear();
+        _activeSearchIndex = -1;
+    }
 
     public void Print()
     {

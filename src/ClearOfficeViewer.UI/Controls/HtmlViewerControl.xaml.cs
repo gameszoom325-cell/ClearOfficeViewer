@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using ClearOfficeViewer.Core.Models;
 using ClearOfficeViewer.Core.Services;
 using Microsoft.Web.WebView2.Core;
 
@@ -22,9 +23,18 @@ public partial class HtmlViewerControl : UserControl, IViewerControl
         : _pageTitle;
 
     public double ZoomPercent => Math.Round((WebView.ZoomFactor > 0 ? WebView.ZoomFactor : 1.0) * 100.0);
+    public int CurrentPageNumber => 1;
+    public int TotalPagesOrSlides => 1;
     public bool SupportsFind => true;
     public bool SupportsPrint => true;
     public bool SupportsPresentation => false;
+    public bool SupportsSave => false;
+    public bool SupportsRotate => false;
+    public bool SupportsPageLayout => false;
+    public bool SupportsAnnotations => false;
+    public bool HasUnsavedChanges => false;
+    public int UnsavedChangeCount => 0;
+    public PdfPageLayoutMode PageLayout { get; set; } = PdfPageLayoutMode.Continuous;
 
     public HtmlViewerControl()
     {
@@ -106,6 +116,36 @@ public partial class HtmlViewerControl : UserControl, IViewerControl
     }
 
     public void StartPresentation() { }
+
+    public void FirstPage() { }
+    public void PreviousPage() { }
+    public void NextPage() { }
+    public void LastPage() { }
+    public void GoToPage(int pageNumber) { }
+    public void RotateClockwise() { }
+    public Task SaveAsync(string? outputPath = null, CancellationToken ct = default) => Task.CompletedTask;
+
+    public ViewerDocumentInfo GetDocumentInfo()
+    {
+        long size = 0;
+        try { if (!string.IsNullOrEmpty(_loadedPath) && File.Exists(_loadedPath)) size = new FileInfo(_loadedPath).Length; } catch { }
+        return new ViewerDocumentInfo("HTML", "Responsive Viewport", "Edge WebView2", size, 1);
+    }
+
+    public IReadOnlyList<ViewerSearchResult> ExecuteSearch(string query, bool matchCase, bool wholeWord)
+    {
+        if (_initialized && WebView.CoreWebView2 != null && !string.IsNullOrEmpty(query))
+        {
+            string jsonTerm = JsonSerializer.Serialize(query);
+            _ = WebView.CoreWebView2.ExecuteScriptAsync($"window.find({jsonTerm}, {(matchCase ? "true" : "false")}, false, true, {(wholeWord ? "true" : "false")}, true, false);");
+        }
+        return [];
+    }
+
+    public int ActiveSearchIndex => -1;
+    public void NavigateSearchMatch(int delta) { }
+    public void JumpToSearchMatch(int index) { }
+    public void ClearSearch() { }
 
     private async void ExecuteBrowserFind(bool backward)
     {

@@ -28,12 +28,25 @@ public sealed class PdfDocumentSession : IDisposable
     public string FilePath => _filePath;
     public int PageCount => (int)_winPdf.PageCount;
     public IReadOnlyList<PdfPageMetadata> Pages { get; }
+    public string PdfVersion { get; }
+    public long FileSizeBytes { get; }
 
     private PdfDocumentSession(string filePath, WinPdfDocument winPdf, PigPdfDocument? pigPdf)
     {
         _filePath = filePath;
         _winPdf = winPdf;
         _pigPdf = pigPdf;
+
+        try
+        {
+            FileSizeBytes = new FileInfo(filePath).Length;
+        }
+        catch
+        {
+            FileSizeBytes = 0;
+        }
+
+        PdfVersion = _pigPdf != null ? _pigPdf.Version.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "1.7";
 
         var pages = new List<PdfPageMetadata>(PageCount);
         for (uint i = 0; i < _winPdf.PageCount; i++)
@@ -170,7 +183,12 @@ public sealed class PdfDocumentSession : IDisposable
                     double nw = Math.Clamp(r.Width / pw, 0.001, 1 - nx);
                     double nh = Math.Clamp(r.Height / ph, 0.002, 1 - ny);
 
-                    list.Add(new PdfWordBox(word.Text, nx, ny, nw, nh));
+                    double fontSize = word.Letters.Count > 0 && word.Letters[0].PointSize > 1
+                        ? word.Letters[0].PointSize
+                        : Math.Clamp(r.Height * 0.85, 6, 72);
+                    string fontName = word.Letters.Count > 0 ? (word.Letters[0].FontName ?? string.Empty) : string.Empty;
+
+                    list.Add(new PdfWordBox(word.Text, nx, ny, nw, nh, fontSize, fontName));
                 }
 
                 _wordCache[pageIndex] = list;
@@ -222,7 +240,10 @@ public sealed class PdfDocumentSession : IDisposable
         return sb.ToString();
     }
 
-    public IReadOnlyList<PdfSearchMatch> Search(string query, CancellationToken ct = default)
+    public IReadOnlyList<PdfSearchMatch> Search(string query, CancellationToken ct = default) =>
+        Search(query, new PdfSearchOptions(), ct);
+
+    public IReadOnlyList<PdfSearchMatch> Search(string query, PdfSearchOptions options, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(query))
             return [];
@@ -231,6 +252,7 @@ public sealed class PdfDocumentSession : IDisposable
         if (tokens.Length == 0)
             return [];
 
+        var cmp = options.MatchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
         var matches = new List<PdfSearchMatch>();
 
         for (int p = 0; p < PageCount; p++)
@@ -245,7 +267,12 @@ public sealed class PdfDocumentSession : IDisposable
                 string term = tokens[0];
                 for (int i = 0; i < words.Count; i++)
                 {
-                    if (words[i].Text.Contains(term, StringComparison.OrdinalIgnoreCase))
+                    string cleanWord = words[i].Text.Trim('.', ',', ';', ':', '!', '?', '"', '\'', '(', ')');
+                    bool matched = options.WholeWord
+                        ? string.Equals(cleanWord, term, cmp)
+                        : words[i].Text.Contains(term, cmp);
+
+                    if (matched)
                     {
                         string snippet = BuildSnippet(words, i, i);
                         matches.Add(new PdfSearchMatch(p, p + 1, [words[i]], snippet));
@@ -260,11 +287,20 @@ public sealed class PdfDocumentSession : IDisposable
                     for (int t = 0; t < tokens.Length; t++)
                     {
                         string wText = words[i + t].Text;
-                        bool ok = t == 0
-                            ? wText.EndsWith(tokens[t], StringComparison.OrdinalIgnoreCase) || wText.Contains(tokens[t], StringComparison.OrdinalIgnoreCase)
-                            : t == tokens.Length - 1
-                                ? wText.StartsWith(tokens[t], StringComparison.OrdinalIgnoreCase) || wText.Contains(tokens[t], StringComparison.OrdinalIgnoreCase)
-                                : string.Equals(wText.Trim('.', ',', ';', ':', '!', '?'), tokens[t], StringComparison.OrdinalIgnoreCase);
+                        string clean = wText.Trim('.', ',', ';', ':', '!', '?', '"', '\'', '(', ')');
+                        bool ok;
+                        if (options.WholeWord)
+                        {
+                            ok = string.Equals(clean, tokens[t], cmp);
+                        }
+                        else
+                        {
+                            ok = t == 0
+                                ? wText.EndsWith(tokens[t], cmp) || wText.Contains(tokens[t], cmp)
+                                : t == tokens.Length - 1
+                                    ? wText.StartsWith(tokens[t], cmp) || wText.Contains(tokens[t], cmp)
+                                    : string.Equals(clean, tokens[t], cmp);
+                        }
 
                         if (!ok)
                         {
@@ -283,6 +319,100 @@ public sealed class PdfDocumentSession : IDisposable
         }
 
         return matches;
+    }
+
+    public IReadOnlyList<PdfOutlineItem> GetOutline()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        lock (_pigLock)
+        {
+            if (_pigPdf == null) return [];
+            try
+            {
+                if (!_pigPdf.TryGetBookmarks(out var bookmarks) || bookmarks == null)
+                    return [];
+                return ConvertOutlineNodes(bookmarks.Roots, 0);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Instance.Warn(nameof(PdfDocumentSession), $"Bookmark extraction warning: {ex.Message}");
+                return [];
+            }
+        }
+    }
+
+    private static List<PdfOutlineItem> ConvertOutlineNodes(IEnumerable<UglyToad.PdfPig.Outline.BookmarkNode> nodes, int level)
+    {
+        var list = new List<PdfOutlineItem>();
+        foreach (var node in nodes)
+        {
+            int pageIdx = 0;
+            if (node is UglyToad.PdfPig.Outline.DocumentBookmarkNode docNode)
+                pageIdx = Math.Max(0, docNode.PageNumber - 1);
+
+            var children = node.Children != null
+                ? ConvertOutlineNodes(node.Children, level + 1)
+                : [];
+            list.Add(new PdfOutlineItem(node.Title ?? "Section", pageIdx, level, children));
+        }
+        return list;
+    }
+
+    public bool IsPageScannedOrImageOnly(int pageIndex)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (pageIndex < 0 || pageIndex >= PageCount) return false;
+        if (GetPageWords(pageIndex).Count > 0) return false;
+
+        lock (_pigLock)
+        {
+            if (_pigPdf == null) return true;
+            try
+            {
+                var page = _pigPdf.GetPage(pageIndex + 1);
+                return page.GetImages().Any();
+            }
+            catch
+            {
+                return false;
+            }
+        }
+    }
+
+    public IReadOnlyList<PdfAnnotationModel> LoadAnnotations()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        return PdfAnnotationAndEditPersistence.LoadAnnotations(_filePath);
+    }
+
+    public IReadOnlyList<PdfWordBox> GetWordsIntersecting(int pageIndex, Rect normalizedRect)
+    {
+        var words = GetPageWords(pageIndex);
+        if (words.Count == 0) return [];
+
+        var result = new List<PdfWordBox>();
+        foreach (var w in words)
+        {
+            var wr = new Rect(w.NormX, w.NormY, w.NormWidth, w.NormHeight);
+            if (wr.IntersectsWith(normalizedRect))
+                result.Add(w);
+        }
+        return result;
+    }
+
+    public Task SaveEditedPdfAsync(
+        string outputPath,
+        IReadOnlyList<PdfAnnotationModel> annotations,
+        IReadOnlyList<PdfTextEditModel> textEdits,
+        CancellationToken ct = default)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        string src = _filePath;
+        return Task.Run(() =>
+        {
+            ct.ThrowIfCancellationRequested();
+            PdfAnnotationAndEditPersistence.SavePdf(src, outputPath, annotations, textEdits);
+        }, ct);
     }
 
     public DocumentPaginator CreatePrintPaginator(Size pageSize)

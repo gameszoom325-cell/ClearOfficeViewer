@@ -10,11 +10,25 @@ public enum SupportedFileKind
     WordOpenXml,
     PowerPointLegacy,
     PowerPointOpenXml,
+    SpreadsheetLegacy,
+    SpreadsheetOpenXml,
+    Csv,
+    Image,
     Html
 }
 
 public static class FileFormatDetector
 {
+    public static readonly string[] SupportedImageExtensions =
+    [
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".webp",
+        ".bmp",
+        ".gif"
+    ];
+
     public static readonly string[] SupportedExtensions =
     [
         ".pdf",
@@ -22,15 +36,26 @@ public static class FileFormatDetector
         ".docx",
         ".ppt",
         ".pptx",
+        ".xls",
+        ".xlsx",
+        ".csv",
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".webp",
+        ".bmp",
+        ".gif",
         ".html",
         ".htm"
     ];
 
     public const string OpenFileDialogFilter =
-        "All Supported Files|*.pdf;*.doc;*.docx;*.ppt;*.pptx;*.html;*.htm|" +
+        "All Supported Files|*.pdf;*.doc;*.docx;*.ppt;*.pptx;*.xls;*.xlsx;*.csv;*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.gif;*.html;*.htm|" +
         "PDF Documents (*.pdf)|*.pdf|" +
         "Word Documents (*.docx;*.doc)|*.docx;*.doc|" +
         "PowerPoint Presentations (*.pptx;*.ppt)|*.pptx;*.ppt|" +
+        "Spreadsheets (*.xlsx;*.xls;*.csv)|*.xlsx;*.xls;*.csv|" +
+        "Images (*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.gif)|*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.gif|" +
         "Web Pages (*.html;*.htm)|*.html;*.htm|" +
         "All Files (*.*)|*.*";
 
@@ -41,6 +66,15 @@ public static class FileFormatDetector
 
         string ext = Path.GetExtension(path).ToLowerInvariant();
         return Array.Exists(SupportedExtensions, e => e == ext);
+    }
+
+    public static bool IsImageExtension(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            return false;
+
+        string ext = Path.GetExtension(path).ToLowerInvariant();
+        return Array.Exists(SupportedImageExtensions, e => e == ext);
     }
 
     public static SupportedFileKind DetectByExtension(string? path)
@@ -55,6 +89,10 @@ public static class FileFormatDetector
             ".docx" => SupportedFileKind.WordOpenXml,
             ".ppt" => SupportedFileKind.PowerPointLegacy,
             ".pptx" => SupportedFileKind.PowerPointOpenXml,
+            ".xls" => SupportedFileKind.SpreadsheetLegacy,
+            ".xlsx" => SupportedFileKind.SpreadsheetOpenXml,
+            ".csv" => SupportedFileKind.Csv,
+            ".png" or ".jpg" or ".jpeg" or ".webp" or ".bmp" or ".gif" => SupportedFileKind.Image,
             ".html" or ".htm" => SupportedFileKind.Html,
             _ => SupportedFileKind.Unknown
         };
@@ -91,6 +129,10 @@ public static class FileFormatDetector
         SupportedFileKind.WordOpenXml => "Word Document",
         SupportedFileKind.PowerPointLegacy => "PowerPoint 97-2003 Presentation",
         SupportedFileKind.PowerPointOpenXml => "PowerPoint Presentation",
+        SupportedFileKind.SpreadsheetLegacy => "Excel 97-2003 Workbook",
+        SupportedFileKind.SpreadsheetOpenXml => "Excel Workbook",
+        SupportedFileKind.Csv => "CSV Spreadsheet",
+        SupportedFileKind.Image => "Image File",
         SupportedFileKind.Html => "HTML Web Document",
         _ => "Document"
     };
@@ -102,6 +144,10 @@ public static class FileFormatDetector
         SupportedFileKind.WordOpenXml => "DOCX",
         SupportedFileKind.PowerPointLegacy => "PPT",
         SupportedFileKind.PowerPointOpenXml => "PPTX",
+        SupportedFileKind.SpreadsheetLegacy => "XLS",
+        SupportedFileKind.SpreadsheetOpenXml => "XLSX",
+        SupportedFileKind.Csv => "CSV",
+        SupportedFileKind.Image => "IMG",
         SupportedFileKind.Html => "HTML",
         _ => "FILE"
     };

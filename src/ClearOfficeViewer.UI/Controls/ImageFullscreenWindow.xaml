@@ -1,0 +1,27 @@
+<Window x:Class="ClearOfficeViewer.UI.Controls.ImageFullscreenWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None"
+        WindowState="Maximized"
+        Background="#111214"
+        KeyDown="Window_KeyDown">
+  <Grid>
+    <Image x:Name="FullImage"
+           Stretch="Uniform"
+           Margin="24"
+           RenderOptions.BitmapScalingMode="HighQuality" />
+    <Border HorizontalAlignment="Left"
+            VerticalAlignment="Bottom"
+            Margin="18"
+            Padding="12,6"
+            CornerRadius="4"
+            Background="#CC202124"
+            BorderBrush="#3C4043"
+            BorderThickness="1">
+      <StackPanel Orientation="Horizontal">
+        <TextBlock x:Name="CaptionText" Foreground="#E8EAED" FontSize="12" VerticalAlignment="Center" Margin="0,0,14,0" />
+        <Button Content="Exit (Esc)" Padding="8,3" Click="Exit_Click" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

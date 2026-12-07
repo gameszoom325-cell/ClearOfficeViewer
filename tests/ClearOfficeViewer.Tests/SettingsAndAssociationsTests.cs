@@ -19,6 +19,14 @@ public class SettingsAndAssociationsTests
         {
             var svc = new SettingsService(settingsPath);
             svc.Current.Backdrop = BackdropMaterial.CustomGlass;
+            svc.Current.Theme = AppThemePreference.Dark;
+            svc.Current.DefaultPageLayout = PdfPageLayoutMode.TwoPage;
+            svc.Current.OpeningBehavior = DocumentOpeningBehavior.ReplaceActiveTab;
+            svc.Current.RememberLastOpenedDocument = false;
+            svc.Current.RememberLastViewedPage = false;
+            svc.Current.DefaultAuthorName = "A. Tester";
+            svc.Current.HardwareAcceleration = false;
+            svc.Current.PageCacheLimitMb = 1024;
             svc.Current.BlurIntensityPercent = 80;
             svc.Current.TintStrengthPercent = 28;
             svc.Current.BackgroundAdaptation = true;
@@ -31,6 +39,14 @@ public class SettingsAndAssociationsTests
 
             var reloaded = new SettingsService(settingsPath);
             Assert.Equal(BackdropMaterial.CustomGlass, reloaded.Current.Backdrop);
+            Assert.Equal(AppThemePreference.Dark, reloaded.Current.Theme);
+            Assert.Equal(PdfPageLayoutMode.TwoPage, reloaded.Current.DefaultPageLayout);
+            Assert.Equal(DocumentOpeningBehavior.ReplaceActiveTab, reloaded.Current.OpeningBehavior);
+            Assert.False(reloaded.Current.RememberLastOpenedDocument);
+            Assert.False(reloaded.Current.RememberLastViewedPage);
+            Assert.Equal("A. Tester", reloaded.Current.DefaultAuthorName);
+            Assert.False(reloaded.Current.HardwareAcceleration);
+            Assert.Equal(1024, reloaded.Current.PageCacheLimitMb);
             Assert.Equal(80, reloaded.Current.BlurIntensityPercent);
             Assert.Equal(28, reloaded.Current.TintStrengthPercent);
             Assert.True(reloaded.Current.BackgroundAdaptation);
@@ -44,11 +60,11 @@ public class SettingsAndAssociationsTests
     }
 
     [Fact]
-    public void FileAssociationService_FormatsCommandAndListsAllSevenExtensions()
+    public void FileAssociationService_FormatsCommandAndListsAllSupportedExtensions()
     {
         string cmd = FileAssociationService.GetOpenCommand(@"C:\Program Files\ClearOffice Viewer\ClearOfficeViewer.exe");
         Assert.Equal("\"C:\\Program Files\\ClearOffice Viewer\\ClearOfficeViewer.exe\" \"%1\"", cmd);
-        Assert.Equal(7, FileAssociationService.SupportedAssociations.Count);
+        Assert.Equal(16, FileAssociationService.SupportedAssociations.Count);
     }
 
     [Fact]

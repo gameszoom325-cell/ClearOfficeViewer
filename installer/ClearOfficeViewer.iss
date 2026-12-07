@@ -1,5 +1,5 @@
 #define MyAppName "ClearOffice Viewer"
-#define MyAppVersion "1.1.1"
+#define MyAppVersion "2.0.0"
 #define MyAppPublisher "ClearOffice Contributors"
 #define MyAppURL "https://github.com/gameszoom325-cell/ClearOfficeViewer"
 #define MyAppExeName "ClearOfficeViewer.exe"
@@ -36,7 +36,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
-Name: "fileassoc"; Description: "Register file associations (.pdf, .doc, .docx, .ppt, .pptx, .html, .htm) in Windows Open With"; GroupDescription: "Windows Integration:"
+Name: "fileassoc"; Description: "Register file associations (.pdf, .doc, .docx, .ppt, .pptx, .xls, .xlsx, .csv, images, .html) in Windows Open With"; GroupDescription: "Windows Integration:"
 
 [Files]
 Source: "..\publish\setup-payload\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -56,6 +56,15 @@ Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes
 Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes"; ValueType: string; ValueName: ".docx"; ValueData: ""; Tasks: fileassoc
 Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes"; ValueType: string; ValueName: ".ppt"; ValueData: ""; Tasks: fileassoc
 Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes"; ValueType: string; ValueName: ".pptx"; ValueData: ""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes"; ValueType: string; ValueName: ".xls"; ValueData: ""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes"; ValueType: string; ValueName: ".xlsx"; ValueData: ""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes"; ValueType: string; ValueName: ".csv"; ValueData: ""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes"; ValueType: string; ValueName: ".png"; ValueData: ""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes"; ValueType: string; ValueName: ".jpg"; ValueData: ""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes"; ValueType: string; ValueName: ".jpeg"; ValueData: ""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes"; ValueType: string; ValueName: ".webp"; ValueData: ""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes"; ValueType: string; ValueName: ".bmp"; ValueData: ""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes"; ValueType: string; ValueName: ".gif"; ValueData: ""; Tasks: fileassoc
 Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes"; ValueType: string; ValueName: ".html"; ValueData: ""; Tasks: fileassoc
 Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes"; ValueType: string; ValueName: ".htm"; ValueData: ""; Tasks: fileassoc
 
@@ -85,6 +94,51 @@ Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Pptx\DefaultIcon"; ValueT
 Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Pptx\shell\open\command"; ValueType: string; ValueData: """{app}\{#MyAppExeName}"" ""%1"""; Tasks: fileassoc
 Root: HKA; Subkey: "Software\Classes\.pptx\OpenWithProgids"; ValueType: string; ValueName: "ClearOfficeViewer.Pptx"; ValueData: ""; Flags: uninsdeletevalue; Tasks: fileassoc
 
+Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Xls"; ValueType: string; ValueData: "ClearOffice Excel 97-2003 Workbook"; Flags: uninsdeletekey; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Xls\DefaultIcon"; ValueType: string; ValueData: """{app}\{#MyAppExeName}"",0"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Xls\shell\open\command"; ValueType: string; ValueData: """{app}\{#MyAppExeName}"" ""%1"""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\.xls\OpenWithProgids"; ValueType: string; ValueName: "ClearOfficeViewer.Xls"; ValueData: ""; Flags: uninsdeletevalue; Tasks: fileassoc
+
+Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Xlsx"; ValueType: string; ValueData: "ClearOffice Excel Workbook"; Flags: uninsdeletekey; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Xlsx\DefaultIcon"; ValueType: string; ValueData: """{app}\{#MyAppExeName}"",0"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Xlsx\shell\open\command"; ValueType: string; ValueData: """{app}\{#MyAppExeName}"" ""%1"""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\.xlsx\OpenWithProgids"; ValueType: string; ValueName: "ClearOfficeViewer.Xlsx"; ValueData: ""; Flags: uninsdeletevalue; Tasks: fileassoc
+
+Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Csv"; ValueType: string; ValueData: "ClearOffice CSV Spreadsheet"; Flags: uninsdeletekey; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Csv\DefaultIcon"; ValueType: string; ValueData: """{app}\{#MyAppExeName}"",0"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Csv\shell\open\command"; ValueType: string; ValueData: """{app}\{#MyAppExeName}"" ""%1"""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\.csv\OpenWithProgids"; ValueType: string; ValueName: "ClearOfficeViewer.Csv"; ValueData: ""; Flags: uninsdeletevalue; Tasks: fileassoc
+
+Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Png"; ValueType: string; ValueData: "ClearOffice PNG Image"; Flags: uninsdeletekey; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Png\DefaultIcon"; ValueType: string; ValueData: """{app}\{#MyAppExeName}"",0"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Png\shell\open\command"; ValueType: string; ValueData: """{app}\{#MyAppExeName}"" ""%1"""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\.png\OpenWithProgids"; ValueType: string; ValueName: "ClearOfficeViewer.Png"; ValueData: ""; Flags: uninsdeletevalue; Tasks: fileassoc
+
+Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Jpg"; ValueType: string; ValueData: "ClearOffice JPEG Image"; Flags: uninsdeletekey; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Jpg\DefaultIcon"; ValueType: string; ValueData: """{app}\{#MyAppExeName}"",0"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Jpg\shell\open\command"; ValueType: string; ValueData: """{app}\{#MyAppExeName}"" ""%1"""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\.jpg\OpenWithProgids"; ValueType: string; ValueName: "ClearOfficeViewer.Jpg"; ValueData: ""; Flags: uninsdeletevalue; Tasks: fileassoc
+
+Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Jpeg"; ValueType: string; ValueData: "ClearOffice JPEG Image"; Flags: uninsdeletekey; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Jpeg\DefaultIcon"; ValueType: string; ValueData: """{app}\{#MyAppExeName}"",0"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Jpeg\shell\open\command"; ValueType: string; ValueData: """{app}\{#MyAppExeName}"" ""%1"""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\.jpeg\OpenWithProgids"; ValueType: string; ValueName: "ClearOfficeViewer.Jpeg"; ValueData: ""; Flags: uninsdeletevalue; Tasks: fileassoc
+
+Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Webp"; ValueType: string; ValueData: "ClearOffice WebP Image"; Flags: uninsdeletekey; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Webp\DefaultIcon"; ValueType: string; ValueData: """{app}\{#MyAppExeName}"",0"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Webp\shell\open\command"; ValueType: string; ValueData: """{app}\{#MyAppExeName}"" ""%1"""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\.webp\OpenWithProgids"; ValueType: string; ValueName: "ClearOfficeViewer.Webp"; ValueData: ""; Flags: uninsdeletevalue; Tasks: fileassoc
+
+Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Bmp"; ValueType: string; ValueData: "ClearOffice Bitmap Image"; Flags: uninsdeletekey; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Bmp\DefaultIcon"; ValueType: string; ValueData: """{app}\{#MyAppExeName}"",0"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Bmp\shell\open\command"; ValueType: string; ValueData: """{app}\{#MyAppExeName}"" ""%1"""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\.bmp\OpenWithProgids"; ValueType: string; ValueName: "ClearOfficeViewer.Bmp"; ValueData: ""; Flags: uninsdeletevalue; Tasks: fileassoc
+
+Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Gif"; ValueType: string; ValueData: "ClearOffice GIF Image"; Flags: uninsdeletekey; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Gif\DefaultIcon"; ValueType: string; ValueData: """{app}\{#MyAppExeName}"",0"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Gif\shell\open\command"; ValueType: string; ValueData: """{app}\{#MyAppExeName}"" ""%1"""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\.gif\OpenWithProgids"; ValueType: string; ValueName: "ClearOfficeViewer.Gif"; ValueData: ""; Flags: uninsdeletevalue; Tasks: fileassoc
+
 Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Html"; ValueType: string; ValueData: "ClearOffice HTML Web Document"; Flags: uninsdeletekey; Tasks: fileassoc
 Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Html\DefaultIcon"; ValueType: string; ValueData: """{app}\{#MyAppExeName}"",0"; Tasks: fileassoc
 Root: HKA; Subkey: "Software\Classes\ClearOfficeViewer.Html\shell\open\command"; ValueType: string; ValueData: """{app}\{#MyAppExeName}"" ""%1"""; Tasks: fileassoc
@@ -97,12 +151,21 @@ Root: HKA; Subkey: "Software\Classes\.htm\OpenWithProgids"; ValueType: string; V
 
 ; 3. Windows Default Apps Capabilities registration
 Root: HKA; Subkey: "Software\ClearOfficeViewer\Capabilities"; ValueType: string; ValueName: "ApplicationName"; ValueData: "{#MyAppName}"; Flags: uninsdeletekey; Tasks: fileassoc
-Root: HKA; Subkey: "Software\ClearOfficeViewer\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "Lightweight native viewer for PDF, Word, PowerPoint, and HTML files."; Tasks: fileassoc
+Root: HKA; Subkey: "Software\ClearOfficeViewer\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "Unified offline Windows desktop viewer and PDF editor for PDF, Word, PowerPoint, Excel/CSV, Images, and HTML."; Tasks: fileassoc
 Root: HKA; Subkey: "Software\ClearOfficeViewer\Capabilities\FileAssociations"; ValueType: string; ValueName: ".pdf"; ValueData: "ClearOfficeViewer.Pdf"; Tasks: fileassoc
 Root: HKA; Subkey: "Software\ClearOfficeViewer\Capabilities\FileAssociations"; ValueType: string; ValueName: ".doc"; ValueData: "ClearOfficeViewer.Doc"; Tasks: fileassoc
 Root: HKA; Subkey: "Software\ClearOfficeViewer\Capabilities\FileAssociations"; ValueType: string; ValueName: ".docx"; ValueData: "ClearOfficeViewer.Docx"; Tasks: fileassoc
 Root: HKA; Subkey: "Software\ClearOfficeViewer\Capabilities\FileAssociations"; ValueType: string; ValueName: ".ppt"; ValueData: "ClearOfficeViewer.Ppt"; Tasks: fileassoc
 Root: HKA; Subkey: "Software\ClearOfficeViewer\Capabilities\FileAssociations"; ValueType: string; ValueName: ".pptx"; ValueData: "ClearOfficeViewer.Pptx"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\ClearOfficeViewer\Capabilities\FileAssociations"; ValueType: string; ValueName: ".xls"; ValueData: "ClearOfficeViewer.Xls"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\ClearOfficeViewer\Capabilities\FileAssociations"; ValueType: string; ValueName: ".xlsx"; ValueData: "ClearOfficeViewer.Xlsx"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\ClearOfficeViewer\Capabilities\FileAssociations"; ValueType: string; ValueName: ".csv"; ValueData: "ClearOfficeViewer.Csv"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\ClearOfficeViewer\Capabilities\FileAssociations"; ValueType: string; ValueName: ".png"; ValueData: "ClearOfficeViewer.Png"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\ClearOfficeViewer\Capabilities\FileAssociations"; ValueType: string; ValueName: ".jpg"; ValueData: "ClearOfficeViewer.Jpg"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\ClearOfficeViewer\Capabilities\FileAssociations"; ValueType: string; ValueName: ".jpeg"; ValueData: "ClearOfficeViewer.Jpeg"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\ClearOfficeViewer\Capabilities\FileAssociations"; ValueType: string; ValueName: ".webp"; ValueData: "ClearOfficeViewer.Webp"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\ClearOfficeViewer\Capabilities\FileAssociations"; ValueType: string; ValueName: ".bmp"; ValueData: "ClearOfficeViewer.Bmp"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\ClearOfficeViewer\Capabilities\FileAssociations"; ValueType: string; ValueName: ".gif"; ValueData: "ClearOfficeViewer.Gif"; Tasks: fileassoc
 Root: HKA; Subkey: "Software\ClearOfficeViewer\Capabilities\FileAssociations"; ValueType: string; ValueName: ".html"; ValueData: "ClearOfficeViewer.Html"; Tasks: fileassoc
 Root: HKA; Subkey: "Software\ClearOfficeViewer\Capabilities\FileAssociations"; ValueType: string; ValueName: ".htm"; ValueData: "ClearOfficeViewer.Htm"; Tasks: fileassoc
 Root: HKA; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "{#MyAppName}"; ValueData: "Software\ClearOfficeViewer\Capabilities"; Flags: uninsdeletevalue; Tasks: fileassoc

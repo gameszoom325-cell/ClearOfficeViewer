@@ -20,15 +20,25 @@ public partial class DocumentViewerControl : UserControl, IViewerControl
     private bool _disposed;
 
     public event EventHandler? StatusChanged;
+    public event EventHandler? FindRequested;
 
     public string StatusPrimaryText => _parsed == null
         ? "No document loaded"
         : $"Page {_currentPage} / {_totalPages}  ·  {_parsed.WordCount:N0} words";
 
     public double ZoomPercent => Math.Round(_zoom * 100.0);
+    public int CurrentPageNumber => _currentPage;
+    public int TotalPagesOrSlides => _totalPages;
     public bool SupportsFind => true;
     public bool SupportsPrint => true;
     public bool SupportsPresentation => false;
+    public bool SupportsSave => false;
+    public bool SupportsRotate => false;
+    public bool SupportsPageLayout => false;
+    public bool SupportsAnnotations => false;
+    public bool HasUnsavedChanges => false;
+    public int UnsavedChangeCount => 0;
+    public PdfPageLayoutMode PageLayout { get; set; } = PdfPageLayoutMode.Continuous;
 
     public DocumentViewerControl()
     {
@@ -131,10 +141,123 @@ public partial class DocumentViewerControl : UserControl, IViewerControl
 
     public void ShowFind()
     {
-        FindBar.Visibility = Visibility.Visible;
-        FindTextBox.Focus();
-        FindTextBox.SelectAll();
+        if (FindRequested != null)
+        {
+            FindRequested.Invoke(this, EventArgs.Empty);
+        }
+        else
+        {
+            FindBar.Visibility = Visibility.Visible;
+            FindTextBox.Focus();
+            FindTextBox.SelectAll();
+        }
     }
+
+    public void FirstPage() => GoToPage(1);
+    public void PreviousPage() => GoToPage(_currentPage - 1);
+    public void NextPage() => GoToPage(_currentPage + 1);
+    public void LastPage() => GoToPage(_totalPages);
+
+    public void GoToPage(int pageNumber)
+    {
+        if (_parsed == null || _totalPages <= 1)
+        {
+            _currentPage = 1;
+            return;
+        }
+        int target = Math.Clamp(pageNumber, 1, _totalPages);
+        _currentPage = target;
+        double ratio = (target - 1) / (double)(_totalPages - 1);
+        OuterScrollViewer.ScrollToVerticalOffset(ratio * OuterScrollViewer.ScrollableHeight);
+        RaiseStatusChanged();
+    }
+
+    public void RotateClockwise() { }
+    public Task SaveAsync(string? outputPath = null, CancellationToken ct = default) => Task.CompletedTask;
+
+    public ViewerDocumentInfo GetDocumentInfo()
+    {
+        if (_parsed == null)
+            return new ViewerDocumentInfo("DOCX", "—", "—", 0, 0);
+
+        long size = 0;
+        try { if (System.IO.File.Exists(_parsed.FilePath)) size = new System.IO.FileInfo(_parsed.FilePath).Length; } catch { }
+        double wIn = _parsed.PageWidthDip / 96.0;
+        double hIn = _parsed.PageHeightDip / 96.0;
+        return new ViewerDocumentInfo(
+            _parsed.SourceFormatLabel,
+            $"{wIn:0.0} × {hIn:0.0} in",
+            $"{_parsed.WordCount:N0} words",
+            size,
+            _totalPages);
+    }
+
+    public IReadOnlyList<ViewerSearchResult> ExecuteSearch(string query, bool matchCase, bool wholeWord)
+    {
+        ClearSearchHighlights();
+        if (string.IsNullOrWhiteSpace(query) || DocRichTextBox.Document == null)
+            return [];
+
+        var cmp = matchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+        var results = new List<ViewerSearchResult>();
+
+        TextPointer? pos = DocRichTextBox.Document.ContentStart;
+        while (pos != null && pos.CompareTo(DocRichTextBox.Document.ContentEnd) < 0)
+        {
+            if (pos.GetPointerContext(LogicalDirection.Forward) == TextPointerContext.Text)
+            {
+                string runText = pos.GetTextInRun(LogicalDirection.Forward);
+                int idx = 0;
+                while (idx < runText.Length)
+                {
+                    int found = runText.IndexOf(query, idx, cmp);
+                    if (found < 0) break;
+
+                    bool ok = true;
+                    if (wholeWord)
+                    {
+                        bool leftOk = found == 0 || !char.IsLetterOrDigit(runText[found - 1]);
+                        int endPos = found + query.Length;
+                        bool rightOk = endPos >= runText.Length || !char.IsLetterOrDigit(runText[endPos]);
+                        ok = leftOk && rightOk;
+                    }
+
+                    if (ok)
+                    {
+                        var start = pos.GetPositionAtOffset(found);
+                        var end = pos.GetPositionAtOffset(found + query.Length);
+                        if (start != null && end != null)
+                        {
+                            var range = new TextRange(start, end);
+                            range.ApplyPropertyValue(TextElement.BackgroundProperty, new SolidColorBrush(Color.FromArgb(140, 250, 204, 21)));
+                            _searchHits.Add(range);
+
+                            int sCtx = Math.Max(0, found - 24);
+                            int eCtx = Math.Min(runText.Length, found + query.Length + 24);
+                            string snippet = runText[sCtx..eCtx].Trim();
+                            results.Add(new ViewerSearchResult(results.Count, 1, snippet, $"Match {results.Count + 1}"));
+                        }
+                    }
+                    idx = found + query.Length;
+                }
+            }
+            pos = pos.GetNextContextPosition(LogicalDirection.Forward);
+        }
+
+        _activeHitIndex = _searchHits.Count > 0 ? 0 : -1;
+        UpdateActiveHit();
+        return results;
+    }
+
+    public int ActiveSearchIndex => _activeHitIndex;
+    public void NavigateSearchMatch(int delta) => NavigateHit(delta);
+    public void JumpToSearchMatch(int index)
+    {
+        if (index < 0 || index >= _searchHits.Count) return;
+        _activeHitIndex = index;
+        UpdateActiveHit();
+    }
+    public void ClearSearch() => ClearSearchHighlights();
 
     public void Print()
     {

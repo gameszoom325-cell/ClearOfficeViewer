@@ -1,91 +1,40 @@
 ﻿<Window x:Class="ClearOfficeViewer.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="ClearOffice Viewer"
-        Width="1220"
-        Height="780"
-        MinWidth="840"
-        MinHeight="540"
+        Icon="pack://application:,,,/ClearOfficeViewer;component/Assets/ClearOfficeViewer.png"
+        Width="1280"
+        Height="840"
+        MinWidth="880"
+        MinHeight="560"
         WindowStartupLocation="CenterScreen"
+        WindowStyle="SingleBorderWindow"
+        ResizeMode="CanResize"
         AllowDrop="True"
-        Background="Transparent"
-        Foreground="{DynamicResource AppForegroundBrush}"
+        Background="{DynamicResource AppBgBrush}"
+        Foreground="{DynamicResource OnSurfaceBrush}"
         DragOver="Window_DragOver"
         Drop="Window_Drop"
-        KeyDown="Window_KeyDown"
+        PreviewKeyDown="Window_PreviewKeyDown"
+        Closing="Window_Closing"
         Closed="Window_Closed">
-  <shell:WindowChrome.WindowChrome>
-    <shell:WindowChrome CaptionHeight="38"
-                        CornerRadius="8"
-                        GlassFrameThickness="-1"
-                        ResizeBorderThickness="6"
-                        UseAeroCaptionButtons="False" />
-  </shell:WindowChrome.WindowChrome>
 
   <Grid x:Name="RootGrid">
     <Grid.RowDefinitions>
-      <RowDefinition Height="38" />
-      <RowDefinition Height="40" />
+      <RowDefinition Height="28" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
-      <RowDefinition Height="26" />
+      <RowDefinition Height="28" />
     </Grid.RowDefinitions>
 
-    <!-- Glass Layer: Subtle GPU-cached Acrylic noise grain & specular edge highlight -->
-    <Border x:Name="GlassNoiseLayer"
-            Grid.RowSpan="4"
-            IsHitTestVisible="False"
-            Opacity="0.45" />
-    <Border x:Name="GlassSpecularRim"
-            Grid.RowSpan="4"
-            IsHitTestVisible="False"
-            CornerRadius="8"
-            BorderThickness="1"
-            BorderBrush="#2EFFFFFF" />
-
-    <!-- 1. Native-style Titlebar -->
-    <Grid Grid.Row="0">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="Auto" />
-      </Grid.ColumnDefinitions>
-
-      <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,12,0">
-        <Image Source="pack://application:,,,/ClearOfficeViewer;component/Assets/ClearOfficeViewer.png" Width="16" Height="16" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality" />
-        <TextBlock Text="ClearOffice Viewer" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" />
-        <TextBlock x:Name="TitleDocumentText"
-                   FontSize="12.5"
-                   Opacity="0.68"
-                   VerticalAlignment="Center"
-                   Margin="8,0,0,0"
-                   TextTrimming="CharacterEllipsis" />
-      </StackPanel>
-
-      <StackPanel Grid.Column="1" Orientation="Horizontal" shell:WindowChrome.IsHitTestVisibleInChrome="True">
-        <Button x:Name="MinimizeButton"
-                Style="{StaticResource CaptionButtonStyle}"
-                Content="&#xE921;"
-                ToolTip="Minimize"
-                Click="MinimizeButton_Click" />
-        <Button x:Name="MaximizeButton"
-                Style="{StaticResource CaptionButtonStyle}"
-                Content="&#xE922;"
-                ToolTip="Maximize"
-                Click="MaximizeButton_Click" />
-        <Button x:Name="CloseButton"
-                Style="{StaticResource CloseCaptionButtonStyle}"
-                Content="&#xE8BB;"
-                ToolTip="Close"
-                Click="CloseButton_Click" />
-      </StackPanel>
-    </Grid>
-
-    <!-- 2. Top Command Bar -->
-    <Border Grid.Row="1"
-            x:Name="CommandBarBorder"
+    <!-- 1. Main Menu Bar (28px, matches Stitch nav) -->
+    <Border Grid.Row="0"
+            Background="{DynamicResource ToolbarBrush}"
+            BorderBrush="{DynamicResource BorderBrush}"
             BorderThickness="0,0,0,1"
-            BorderBrush="#1A808080"
-            Padding="10,0">
+            Padding="8,0">
       <Grid>
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
@@ -94,643 +43,1554 @@
         </Grid.ColumnDefinitions>
 
         <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-          <Button x:Name="FileMenuButton"
-                  Style="{StaticResource ToolbarButtonStyle}"
-                  Content="File"
-                  Click="FileMenuButton_Click"
-                  ToolTip="File menu">
+          <Button x:Name="MenuFileBtn" Style="{StaticResource MenuBarButtonStyle}" Content="File" Click="MenuFileBtn_Click">
             <Button.ContextMenu>
               <ContextMenu x:Name="FileContextMenu" Placement="Bottom">
-                <MenuItem Header="Open..." InputGestureText="Ctrl+O" Click="OpenMenu_Click" />
+                <MenuItem Header="Open Document..." InputGestureText="Ctrl+O" Click="OpenDocument_Click" />
                 <MenuItem x:Name="FileRecentSubMenu" Header="Recent Files" />
                 <Separator />
-                <MenuItem x:Name="MenuPrintItem" Header="Print..." InputGestureText="Ctrl+P" IsEnabled="False" Click="PrintButton_Click" />
-                <MenuItem x:Name="MenuCloseDocItem" Header="Close Document" InputGestureText="Ctrl+W" IsEnabled="False" Click="CloseDocument_Click" />
+                <MenuItem x:Name="MenuSaveItem" Header="Save" InputGestureText="Ctrl+S" IsEnabled="False" Click="SaveDocument_Click" />
+                <MenuItem x:Name="MenuSaveAsItem" Header="Save As..." InputGestureText="Ctrl+Shift+S" IsEnabled="False" Click="SaveAsDocument_Click" />
+                <MenuItem x:Name="MenuPrintItem" Header="Print..." InputGestureText="Ctrl+P" IsEnabled="False" Click="PrintDocument_Click" />
                 <Separator />
-                <MenuItem Header="Exit" InputGestureText="Alt+F4" Click="CloseButton_Click" />
+                <MenuItem x:Name="MenuCloseTabItem" Header="Close Document" InputGestureText="Ctrl+W" IsEnabled="False" Click="CloseActiveTab_Click" />
+                <MenuItem Header="Exit" InputGestureText="Alt+F4" Click="ExitApp_Click" />
               </ContextMenu>
             </Button.ContextMenu>
           </Button>
 
-          <Button Style="{StaticResource ToolbarButtonStyle}" Click="OpenMenu_Click" ToolTip="Open file (Ctrl+O)">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8E5;" FontSize="13" VerticalAlignment="Center" Margin="0,0,6,0" />
-              <TextBlock Text="Open" VerticalAlignment="Center" />
-            </StackPanel>
+          <Button x:Name="MenuEditBtn" Style="{StaticResource MenuBarButtonStyle}" Content="Edit" Click="MenuButton_OpenContext">
+            <Button.ContextMenu>
+              <ContextMenu Placement="Bottom">
+                <MenuItem Header="Find in Document..." InputGestureText="Ctrl+F" Click="FindToolbar_Click" />
+                <MenuItem x:Name="MenuEditPdfTextItem" Header="Edit PDF Text" Click="SelectToolFromMenu_Click" Tag="EditText" />
+                <MenuItem Header="Delete Selected Annotation" InputGestureText="Del" Click="DeleteSelectedAnnotation_Click" />
+              </ContextMenu>
+            </Button.ContextMenu>
           </Button>
 
-          <Button Style="{StaticResource ToolbarButtonStyle}" Click="TopRecent_Click" ToolTip="Recent files">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE81C;" FontSize="13" VerticalAlignment="Center" Margin="0,0,6,0" />
-              <TextBlock Text="Recent" VerticalAlignment="Center" />
-            </StackPanel>
+          <Button x:Name="MenuViewBtn" Style="{StaticResource MenuBarButtonStyle}" Content="View" Click="MenuButton_OpenContext">
+            <Button.ContextMenu>
+              <ContextMenu Placement="Bottom">
+                <MenuItem Header="Zoom In" InputGestureText="Ctrl++" Click="ZoomIn_Click" />
+                <MenuItem Header="Zoom Out" InputGestureText="Ctrl+-" Click="ZoomOut_Click" />
+                <MenuItem Header="Fit Page" InputGestureText="Ctrl+0" Click="FitPage_Click" />
+                <MenuItem Header="Fit Width" Click="FitWidth_Click" />
+                <Separator />
+                <MenuItem Header="Single Page" Click="SetLayout_Click" Tag="SinglePage" />
+                <MenuItem Header="Continuous Scrolling" Click="SetLayout_Click" Tag="Continuous" />
+                <MenuItem Header="Two-Page View" Click="SetLayout_Click" Tag="TwoPage" />
+                <MenuItem Header="Two-Page Continuous" Click="SetLayout_Click" Tag="TwoPageContinuous" />
+                <Separator />
+                <MenuItem Header="Rotate Clockwise" Click="RotateClockwise_Click" />
+                <MenuItem Header="Toggle Left Sidebar" InputGestureText="F9" Click="ToggleLeftSidebar_Click" />
+                <MenuItem Header="Toggle Properties Panel" Click="TogglePropertiesPanel_Click" />
+                <MenuItem Header="Full-Screen Presentation / Image" InputGestureText="F5" Click="PresentToolbar_Click" />
+              </ContextMenu>
+            </Button.ContextMenu>
           </Button>
 
-          <Button Style="{StaticResource ToolbarButtonStyle}" Click="TopSettings_Click" ToolTip="Application settings">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE713;" FontSize="13" VerticalAlignment="Center" Margin="0,0,6,0" />
-              <TextBlock Text="Settings" VerticalAlignment="Center" />
-            </StackPanel>
+          <Button x:Name="MenuNavigateBtn" Style="{StaticResource MenuBarButtonStyle}" Content="Navigate" Click="MenuButton_OpenContext">
+            <Button.ContextMenu>
+              <ContextMenu Placement="Bottom">
+                <MenuItem Header="First Page" Click="FirstPage_Click" />
+                <MenuItem Header="Previous Page" Click="PrevPage_Click" />
+                <MenuItem Header="Next Page" Click="NextPage_Click" />
+                <MenuItem Header="Last Page" Click="LastPage_Click" />
+                <MenuItem Header="Go to Page..." InputGestureText="Ctrl+G" Click="FocusPageBox_Click" />
+                <Separator />
+                <MenuItem Header="Library" Click="NavSection_Click" Tag="Library" />
+                <MenuItem Header="History" Click="NavSection_Click" Tag="History" />
+                <MenuItem Header="Settings" Click="NavSection_Click" Tag="Settings" />
+              </ContextMenu>
+            </Button.ContextMenu>
+          </Button>
+
+          <Button x:Name="MenuToolsBtn" Style="{StaticResource MenuBarButtonStyle}" Content="Tools" Click="MenuButton_OpenContext">
+            <Button.ContextMenu>
+              <ContextMenu Placement="Bottom">
+                <MenuItem Header="Toggle Annotation Toolbar" Click="ToggleAnnotateBar_Click" />
+                <MenuItem Header="Highlight Text" Click="SelectToolFromMenu_Click" Tag="Highlight" />
+                <MenuItem Header="Underline Text" Click="SelectToolFromMenu_Click" Tag="Underline" />
+                <MenuItem Header="Strikethrough Text" Click="SelectToolFromMenu_Click" Tag="Strikethrough" />
+                <MenuItem Header="Sticky Note" Click="SelectToolFromMenu_Click" Tag="StickyNote" />
+                <MenuItem Header="Text Box" Click="SelectToolFromMenu_Click" Tag="TextBox" />
+                <MenuItem Header="Edit Existing PDF Text" Click="SelectToolFromMenu_Click" Tag="EditText" />
+                <MenuItem Header="Freehand Draw" Click="SelectToolFromMenu_Click" Tag="Freehand" />
+                <MenuItem Header="Eraser" Click="SelectToolFromMenu_Click" Tag="Eraser" />
+              </ContextMenu>
+            </Button.ContextMenu>
+          </Button>
+
+          <Button x:Name="MenuWindowBtn" Style="{StaticResource MenuBarButtonStyle}" Content="Window" Click="MenuButton_OpenContext">
+            <Button.ContextMenu>
+              <ContextMenu Placement="Bottom">
+                <MenuItem Header="Next Document Tab" InputGestureText="Ctrl+Tab" Click="NextTabMenu_Click" />
+                <MenuItem Header="Previous Document Tab" InputGestureText="Ctrl+Shift+Tab" Click="PrevTabMenu_Click" />
+                <MenuItem Header="Close Active Tab" InputGestureText="Ctrl+W" Click="CloseActiveTab_Click" />
+              </ContextMenu>
+            </Button.ContextMenu>
+          </Button>
+
+          <Button x:Name="MenuHelpBtn" Style="{StaticResource MenuBarButtonStyle}" Content="Help" Click="MenuButton_OpenContext">
+            <Button.ContextMenu>
+              <ContextMenu Placement="Bottom">
+                <MenuItem Header="Keyboard Shortcuts" Click="OpenShortcutsSettings_Click" />
+                <MenuItem Header="Open Logs Folder" Click="OpenLogsFolder_Click" />
+                <Separator />
+                <MenuItem Header="About ClearOffice Viewer" Click="About_Click" />
+              </ContextMenu>
+            </Button.ContextMenu>
           </Button>
         </StackPanel>
 
-        <!-- Contextual Document Viewing Actions -->
-        <StackPanel x:Name="DocumentActionBar"
-                    Grid.Column="2"
-                    Orientation="Horizontal"
-                    VerticalAlignment="Center"
-                    Visibility="Collapsed">
-          <Button Style="{StaticResource ToolbarButtonStyle}" Click="ZoomOut_Click" ToolTip="Zoom out (Ctrl+-)">
-            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE71F;" FontSize="13" />
-          </Button>
-          <TextBlock x:Name="ToolbarZoomText"
-                     Text="100%"
-                     Width="44"
-                     TextAlignment="Center"
-                     VerticalAlignment="Center"
-                     FontSize="12"
-                     Opacity="0.85" />
-          <Button Style="{StaticResource ToolbarButtonStyle}" Click="ZoomIn_Click" ToolTip="Zoom in (Ctrl++)">
-            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8A3;" FontSize="13" />
-          </Button>
-          <Button Style="{StaticResource ToolbarButtonStyle}" Content="Fit Width" Click="FitWidth_Click" />
-          <Button Style="{StaticResource ToolbarButtonStyle}" Content="Fit Page" Click="FitPage_Click" />
-
-          <Border Width="1" Height="18" Background="#26808080" Margin="6,0" />
-
-          <Button x:Name="FindButton" Style="{StaticResource ToolbarButtonStyle}" Click="FindButton_Click" ToolTip="Find in document (Ctrl+F)">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE721;" FontSize="13" VerticalAlignment="Center" Margin="0,0,5,0" />
-              <TextBlock Text="Find" VerticalAlignment="Center" />
-            </StackPanel>
-          </Button>
-
-          <Button x:Name="PrintButton" Style="{StaticResource ToolbarButtonStyle}" Click="PrintButton_Click" ToolTip="Print (Ctrl+P)">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE749;" FontSize="13" VerticalAlignment="Center" Margin="0,0,5,0" />
-              <TextBlock Text="Print" VerticalAlignment="Center" />
-            </StackPanel>
-          </Button>
-
-          <Button x:Name="FavoriteToggleButton" Style="{StaticResource ToolbarButtonStyle}" Click="FavoriteToggle_Click" ToolTip="Pin to Favorites">
-            <TextBlock x:Name="FavoriteGlyph" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE734;" FontSize="13" />
-          </Button>
-
-          <Button x:Name="PresentButton"
-                  Style="{StaticResource ToolbarButtonStyle}"
-                  Visibility="Collapsed"
-                  Click="PresentButton_Click"
-                  ToolTip="Start Presentation Mode (F5)">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE768;" FontSize="13" VerticalAlignment="Center" Margin="0,0,5,0" />
-              <TextBlock Text="Present" VerticalAlignment="Center" />
-            </StackPanel>
-          </Button>
+        <!-- Right Section Pills (Reader | Library | History | Settings) -->
+        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="PillReaderBtn" Style="{StaticResource SectionPillStyle}" Content="Reader" Tag="Reader" Click="NavSection_Click" Margin="2,0" />
+          <Button x:Name="PillLibraryBtn" Style="{StaticResource SectionPillStyle}" Content="Library" Tag="Library" Click="NavSection_Click" Margin="2,0" />
+          <Button x:Name="PillHistoryBtn" Style="{StaticResource SectionPillStyle}" Content="History" Tag="History" Click="NavSection_Click" Margin="2,0" />
+          <Button x:Name="PillSettingsBtn" Style="{StaticResource SectionPillStyle}" Content="Settings" Tag="Settings" Click="NavSection_Click" Margin="2,0" />
         </StackPanel>
       </Grid>
     </Border>
 
-    <!-- 3. Main Body: Left Sidebar + Document / Page Content -->
-    <Grid Grid.Row="2">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="212" />
-        <ColumnDefinition Width="*" />
-      </Grid.ColumnDefinitions>
+    <!-- 2. Open Document Tabs Strip (multi-document support, visible when >= 1 tab open in Reader) -->
+    <Border x:Name="DocumentTabsBar"
+            Grid.Row="1"
+            Visibility="Collapsed"
+            Height="30"
+            Background="{DynamicResource AppBgBrush}"
+            BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="8,0">
+      <DockPanel>
+        <Button DockPanel.Dock="Right"
+                Style="{StaticResource ToolbarIconButtonStyle}"
+                Width="24" Height="24"
+                ToolTip="Open another document (Ctrl+O)"
+                Click="OpenDocument_Click">
+          <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE710;" FontSize="11" />
+        </Button>
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+          <StackPanel x:Name="DocumentTabsPanel" Orientation="Horizontal" VerticalAlignment="Bottom" />
+        </ScrollViewer>
+      </DockPanel>
+    </Border>
 
-      <!-- Left Minimal Navigation Sidebar -->
-      <Grid Grid.Column="0" Margin="8,8,4,8">
-        <Grid.RowDefinitions>
-          <RowDefinition Height="*" />
-          <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
+    <!-- 3. Contextual Main Toolbar (40px) -->
+    <Border x:Name="MainToolbarHost"
+            Grid.Row="2"
+            Height="40"
+            Background="{DynamicResource ToolbarBrush}"
+            BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="12,0">
+      <Grid>
+        <!-- READER TOOLBAR -->
+        <Grid x:Name="ReaderToolbar" Visibility="Visible">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
 
-        <ListBox x:Name="NavListBox"
-                 Grid.Row="0"
-                 Background="Transparent"
-                 BorderThickness="0"
-                 SelectionChanged="NavListBox_SelectionChanged">
-          <ListBox.ItemContainerStyle>
-            <Style TargetType="ListBoxItem">
-              <Setter Property="Height" Value="36" />
-              <Setter Property="Margin" Value="0,1" />
-              <Setter Property="Padding" Value="10,0" />
-              <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-              <Setter Property="Template">
-                <Setter.Value>
-                  <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="ItemBd" Background="Transparent" CornerRadius="4">
-                      <Grid>
-                        <Border x:Name="ActiveIndicator"
-                                Width="3"
-                                Height="16"
-                                HorizontalAlignment="Left"
-                                VerticalAlignment="Center"
-                                Margin="2,0,0,0"
-                                CornerRadius="1.5"
-                                Background="{DynamicResource BrandAccentBrush}"
-                                Visibility="Collapsed" />
-                        <ContentPresenter Margin="12,0,8,0" VerticalAlignment="Center" />
-                      </Grid>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                      <Trigger Property="IsMouseOver" Value="True">
-                        <Setter TargetName="ItemBd" Property="Background" Value="#12808080" />
-                      </Trigger>
-                      <Trigger Property="IsSelected" Value="True">
-                        <Setter TargetName="ItemBd" Property="Background" Value="#1A808080" />
-                        <Setter TargetName="ActiveIndicator" Property="Visibility" Value="Visible" />
-                      </Trigger>
-                    </ControlTemplate.Triggers>
-                  </ControlTemplate>
-                </Setter.Value>
-              </Setter>
-            </Style>
-          </ListBox.ItemContainerStyle>
-
-          <ListBoxItem Tag="Home">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE80F;" FontSize="14" VerticalAlignment="Center" Margin="0,0,12,0" />
-              <TextBlock Text="Home" FontSize="13" VerticalAlignment="Center" />
-            </StackPanel>
-          </ListBoxItem>
-          <ListBoxItem Tag="Recent">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE81C;" FontSize="14" VerticalAlignment="Center" Margin="0,0,12,0" />
-              <TextBlock Text="Recent files" FontSize="13" VerticalAlignment="Center" />
-            </StackPanel>
-          </ListBoxItem>
-          <ListBoxItem Tag="Favorites">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE734;" FontSize="14" VerticalAlignment="Center" Margin="0,0,12,0" />
-              <TextBlock Text="Favorites" FontSize="13" VerticalAlignment="Center" />
-            </StackPanel>
-          </ListBoxItem>
-          <ListBoxItem Tag="Settings">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE713;" FontSize="14" VerticalAlignment="Center" Margin="0,0,12,0" />
-              <TextBlock Text="Settings" FontSize="13" VerticalAlignment="Center" />
-            </StackPanel>
-          </ListBoxItem>
-        </ListBox>
-
-        <!-- Active document compact summary (shown only while viewing a file) -->
-        <Border x:Name="ActiveDocSidebarBox"
-                Grid.Row="1"
-                Visibility="Collapsed"
-                Margin="4,10,4,4"
-                Padding="10,10"
-                CornerRadius="6"
-                BorderThickness="1"
-                BorderBrush="#26FFFFFF"
-                Background="#18FFFFFF">
-          <Grid>
-            <Grid.RowDefinitions>
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-
-            <Button Grid.Row="0"
-                    Style="{StaticResource SidebarHeaderButtonStyle}"
-                    Click="ReturnToActiveDocument_Click"
-                    ToolTip="View active document">
-              <Grid>
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="Auto" />
-                  <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <Border Grid.Column="0"
-                        Background="{DynamicResource BrandAccentBrush}"
-                        CornerRadius="3"
-                        Padding="6,2"
-                        Margin="0,0,8,0"
-                        VerticalAlignment="Center">
-                  <TextBlock x:Name="ActiveDocBadgeText"
-                             Foreground="White"
-                             FontSize="10"
-                             FontWeight="SemiBold"
-                             Text="PDF" />
-                </Border>
-                <TextBlock x:Name="ActiveDocNameText"
-                           Grid.Column="1"
-                           FontSize="12"
-                           FontWeight="SemiBold"
-                           Foreground="{DynamicResource AppForegroundBrush}"
-                           TextTrimming="CharacterEllipsis"
-                           VerticalAlignment="Center" />
-              </Grid>
+          <!-- Left: Sidebar toggle, Open, Save, Save As, Print -->
+          <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button x:Name="SidebarToggleBtn"
+                    Style="{StaticResource ToolbarIconButtonStyle}"
+                    ToolTip="Toggle Left Sidebar (F9)"
+                    Click="ToggleLeftSidebar_Click">
+              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8A0;" FontSize="14" />
             </Button>
+            <Border Width="1" Height="16" Background="{DynamicResource BorderBrush}" Margin="6,0" />
+            <Button Style="{StaticResource ToolbarIconButtonStyle}" ToolTip="Open Document (Ctrl+O)" Click="OpenDocument_Click">
+              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8E5;" FontSize="14" />
+            </Button>
+            <Button x:Name="SaveToolbarBtn" Style="{StaticResource ToolbarIconButtonStyle}" ToolTip="Save (Ctrl+S)" Click="SaveDocument_Click" IsEnabled="False">
+              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE74E;" FontSize="14" />
+            </Button>
+            <Button x:Name="SaveAsToolbarBtn" Style="{StaticResource ToolbarIconButtonStyle}" ToolTip="Save As (Ctrl+Shift+S)" Click="SaveAsDocument_Click" IsEnabled="False">
+              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE792;" FontSize="14" />
+            </Button>
+            <Button x:Name="PrintToolbarBtn" Style="{StaticResource ToolbarIconButtonStyle}" ToolTip="Print (Ctrl+P)" Click="PrintDocument_Click" IsEnabled="False">
+              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE749;" FontSize="14" />
+            </Button>
+          </StackPanel>
 
-            <Button x:Name="CloseDocumentSidebarButton"
-                    Grid.Row="1"
-                    Style="{StaticResource SidebarActionButtonStyle}"
-                    Margin="0,8,0,0"
-                    Click="CloseDocument_Click"
-                    ToolTip="Close document (Ctrl+W)">
-              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                           Text="&#xE8BB;"
-                           FontSize="10"
-                           VerticalAlignment="Center"
-                           Margin="0,0,7,0" />
-                <TextBlock Text="Close Document"
+          <!-- Center: Pagination, Zoom, Fit, Layout, Rotate -->
+          <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Button Style="{StaticResource ToolbarIconButtonStyle}" ToolTip="First Page" Click="FirstPage_Click">
+              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE892;" FontSize="12" />
+            </Button>
+            <Button Style="{StaticResource ToolbarIconButtonStyle}" ToolTip="Previous Page" Click="PrevPage_Click">
+              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE76B;" FontSize="12" />
+            </Button>
+            <Border Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Height="28"
+                    Padding="6,0"
+                    Margin="2,0">
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBox x:Name="PageInputBox"
+                         Width="34"
+                         Text="1"
+                         TextAlignment="Center"
+                         BorderThickness="0"
+                         Background="Transparent"
+                         Foreground="{DynamicResource OnSurfaceBrush}"
+                         FontSize="12"
+                         VerticalContentAlignment="Center"
+                         KeyDown="PageInputBox_KeyDown" />
+                <TextBlock x:Name="TotalPagesLabel"
+                           Text="/ 0"
                            FontSize="12"
-                           FontWeight="Medium"
+                           Foreground="{DynamicResource OnSurfaceMutedBrush}"
                            VerticalAlignment="Center" />
               </StackPanel>
-            </Button>
-          </Grid>
-        </Border>
-      </Grid>
-
-      <!-- Main Content Surface (subtle native layer over Mica/Acrylic) -->
-      <Border x:Name="ContentSurfaceBorder"
-              Grid.Column="1"
-              Margin="4,4,8,4"
-              CornerRadius="6"
-              BorderThickness="1"
-              BorderBrush="#1A808080"
-              Background="#59FFFFFF">
-        <Grid>
-          <!-- HOME VIEW -->
-          <ScrollViewer x:Name="HomeView" Visibility="Visible" VerticalScrollBarVisibility="Auto" Padding="32,28">
-            <StackPanel MaxWidth="860" HorizontalAlignment="Left">
-              <TextBlock Text="ClearOffice Viewer" FontSize="22" FontWeight="SemiBold" />
-              <TextBlock Text="Open PDF documents, Word files, PowerPoint presentations, and local HTML pages."
-                         FontSize="13"
-                         Opacity="0.72"
-                         Margin="0,4,0,18" />
-
-              <StackPanel Orientation="Horizontal" Margin="0,0,0,24">
-                <Button Padding="16,8"
-                        Background="{StaticResource BrandAccentBrush}"
-                        Foreground="White"
-                        BorderThickness="0"
-                        Click="OpenMenu_Click">
-                  <StackPanel Orientation="Horizontal">
-                    <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8E5;" FontSize="13" VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <TextBlock Text="Open a document..." FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
-                  </StackPanel>
-                </Button>
-                <TextBlock Text="or drag and drop a file anywhere onto this window"
-                           VerticalAlignment="Center"
-                           Margin="14,0,0,0"
-                           FontSize="12.5"
-                           Opacity="0.65" />
-              </StackPanel>
-
-              <TextBlock Text="Supported formats" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8" />
-              <Border BorderBrush="#1C808080" BorderThickness="1" CornerRadius="4" Margin="0,0,0,24">
-                <Grid>
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="150" />
-                    <ColumnDefinition Width="160" />
-                    <ColumnDefinition Width="*" />
-                  </Grid.ColumnDefinitions>
-                  <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                  </Grid.RowDefinitions>
-
-                  <Border Grid.Row="0" Grid.ColumnSpan="3" BorderBrush="#14808080" BorderThickness="0,0,0,1" />
-                  <Border Grid.Row="1" Grid.ColumnSpan="3" BorderBrush="#14808080" BorderThickness="0,0,0,1" />
-                  <Border Grid.Row="2" Grid.ColumnSpan="3" BorderBrush="#14808080" BorderThickness="0,0,0,1" />
-
-                  <TextBlock Grid.Row="0" Grid.Column="0" Padding="12,8" FontWeight="SemiBold" FontSize="12.5" Text="PDF" />
-                  <TextBlock Grid.Row="0" Grid.Column="1" Padding="12,8" FontSize="12.5" Opacity="0.75" Text=".pdf" />
-                  <TextBlock Grid.Row="0" Grid.Column="2" Padding="12,8" FontSize="12.5" Opacity="0.82" Text="Multi-page view, text selection, search, zoom, print" />
-
-                  <TextBlock Grid.Row="1" Grid.Column="0" Padding="12,8" FontWeight="SemiBold" FontSize="12.5" Text="Word Documents" />
-                  <TextBlock Grid.Row="1" Grid.Column="1" Padding="12,8" FontSize="12.5" Opacity="0.75" Text=".doc, .docx" />
-                  <TextBlock Grid.Row="1" Grid.Column="2" Padding="12,8" FontSize="12.5" Opacity="0.82" Text="Formatted paragraphs, headings, tables, images, page layout" />
-
-                  <TextBlock Grid.Row="2" Grid.Column="0" Padding="12,8" FontWeight="SemiBold" FontSize="12.5" Text="Presentations" />
-                  <TextBlock Grid.Row="2" Grid.Column="1" Padding="12,8" FontSize="12.5" Opacity="0.75" Text=".ppt, .pptx" />
-                  <TextBlock Grid.Row="2" Grid.Column="2" Padding="12,8" FontSize="12.5" Opacity="0.82" Text="Slide thumbnails, text, images, speaker notes, presentation mode" />
-
-                  <TextBlock Grid.Row="3" Grid.Column="0" Padding="12,8" FontWeight="SemiBold" FontSize="12.5" Text="Web Files" />
-                  <TextBlock Grid.Row="3" Grid.Column="1" Padding="12,8" FontSize="12.5" Opacity="0.75" Text=".html, .htm" />
-                  <TextBlock Grid.Row="3" Grid.Column="2" Padding="12,8" FontSize="12.5" Opacity="0.82" Text="Local HTML, CSS, and JavaScript rendering via WebView2" />
-                </Grid>
-              </Border>
-
-              <TextBlock Text="Recent files" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8" />
-              <TextBlock x:Name="HomeEmptyRecentText"
-                         Text="No recently opened files yet."
-                         FontSize="12.5"
-                         Opacity="0.65"
-                         Margin="0,2,0,0" />
-              <ItemsControl x:Name="HomeRecentList">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <Border BorderBrush="#16808080" BorderThickness="0,0,0,1" Padding="8,7">
-                      <Grid>
-                        <Grid.ColumnDefinitions>
-                          <ColumnDefinition Width="52" />
-                          <ColumnDefinition Width="230" />
-                          <ColumnDefinition Width="*" />
-                          <ColumnDefinition Width="125" />
-                          <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Border Grid.Column="0" Background="#16808080" CornerRadius="3" Padding="6,2" HorizontalAlignment="Left" VerticalAlignment="Center">
-                          <TextBlock Text="{Binding FormatBadge}" FontSize="10.5" FontWeight="SemiBold" />
-                        </Border>
-                        <Button Grid.Column="1"
-                                Content="{Binding FileName}"
-                                HorizontalAlignment="Left"
-                                Padding="4,2"
-                                Background="Transparent"
-                                BorderThickness="0"
-                                FontWeight="SemiBold"
-                                FontSize="12.5"
-                                Cursor="Hand"
-                                Tag="{Binding FilePath}"
-                                Click="OpenRecentItem_Click" />
-                        <TextBlock Grid.Column="2" Text="{Binding FilePath}" FontSize="12" Opacity="0.65" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="8,0" />
-                        <TextBlock Grid.Column="3" Text="{Binding FormattedLastOpened}" FontSize="11.5" Opacity="0.65" VerticalAlignment="Center" />
-                        <Button Grid.Column="4"
-                                Padding="6,2"
-                                Background="Transparent"
-                                BorderThickness="0"
-                                Tag="{Binding FilePath}"
-                                Click="ToggleRecentFavorite_Click"
-                                ToolTip="Toggle favorite">
-                          <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12.5" Text="&#xE734;" />
-                        </Button>
-                      </Grid>
-                    </Border>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </StackPanel>
-          </ScrollViewer>
-
-          <!-- RECENT FILES VIEW -->
-          <Grid x:Name="RecentView" Visibility="Collapsed" Margin="28,24">
-            <Grid.RowDefinitions>
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
-            <DockPanel Grid.Row="0" Margin="0,0,0,14">
-              <Button DockPanel.Dock="Right" Content="Clear Recent List" Padding="10,5" Click="ClearRecent_Click" />
-              <TextBlock Text="Recent files" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
-            </DockPanel>
-            <ListView x:Name="RecentListView"
-                      Grid.Row="1"
-                      Background="Transparent"
-                      BorderBrush="#1C808080"
-                      BorderThickness="1"
-                      MouseDoubleClick="RecentListView_MouseDoubleClick">
-              <ListView.View>
-                <GridView>
-                  <GridViewColumn Header="Format" Width="74" DisplayMemberBinding="{Binding FormatBadge}" />
-                  <GridViewColumn Header="Name" Width="230" DisplayMemberBinding="{Binding FileName}" />
-                  <GridViewColumn Header="Size" Width="88" DisplayMemberBinding="{Binding FormattedSize}" />
-                  <GridViewColumn Header="Opened" Width="135" DisplayMemberBinding="{Binding FormattedLastOpened}" />
-                  <GridViewColumn Header="Location" Width="400" DisplayMemberBinding="{Binding FilePath}" />
-                </GridView>
-              </ListView.View>
-            </ListView>
-          </Grid>
-
-          <!-- FAVORITES VIEW -->
-          <Grid x:Name="FavoritesView" Visibility="Collapsed" Margin="28,24">
-            <Grid.RowDefinitions>
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
-            <TextBlock Grid.Row="0" Text="Favorites" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,14" />
-            <TextBlock x:Name="FavoritesEmptyText"
-                       Grid.Row="1"
-                       Text="No favorite files pinned yet. Open a document and click the star icon in the toolbar."
-                       FontSize="13"
-                       Opacity="0.68"
-                       Margin="0,8,0,0" />
-            <ListView x:Name="FavoritesListView"
-                      Grid.Row="1"
-                      Background="Transparent"
-                      BorderBrush="#1C808080"
-                      BorderThickness="1"
-                      MouseDoubleClick="FavoritesListView_MouseDoubleClick">
-              <ListView.View>
-                <GridView>
-                  <GridViewColumn Header="Format" Width="74" DisplayMemberBinding="{Binding FormatBadge}" />
-                  <GridViewColumn Header="Name" Width="250" DisplayMemberBinding="{Binding FileName}" />
-                  <GridViewColumn Header="Size" Width="88" DisplayMemberBinding="{Binding FormattedSize}" />
-                  <GridViewColumn Header="Location" Width="460" DisplayMemberBinding="{Binding FilePath}" />
-                </GridView>
-              </ListView.View>
-            </ListView>
-          </Grid>
-
-          <!-- SETTINGS VIEW -->
-          <ScrollViewer x:Name="SettingsView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="32,24">
-            <StackPanel MaxWidth="740" HorizontalAlignment="Left">
-              <TextBlock Text="Settings" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,18" />
-
-              <TextBlock Text="Appearance" FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,8" />
-              <Border BorderBrush="#26FFFFFF" BorderThickness="1" CornerRadius="4" Margin="0,0,0,20">
-                <StackPanel>
-                  <Grid Margin="16,12">
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="*" />
-                      <ColumnDefinition Width="228" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Margin="0,0,16,0">
-                      <TextBlock Text="Material" FontSize="13" FontWeight="SemiBold" />
-                      <TextBlock Text="Windows.UI.Composition and DWM desktop backdrop material" FontSize="11.5" Opacity="0.72" TextWrapping="Wrap" />
-                    </StackPanel>
-                    <ComboBox x:Name="BackdropCombo" Grid.Column="1" VerticalAlignment="Center" SelectionChanged="BackdropCombo_SelectionChanged">
-                      <ComboBoxItem Content="Deep Acrylic" Tag="DeepAcrylic" />
-                      <ComboBoxItem Content="Custom Glass" Tag="CustomGlass" />
-                      <ComboBoxItem Content="Acrylic" Tag="Acrylic" />
-                      <ComboBoxItem Content="Mica" Tag="Mica" />
-                    </ComboBox>
-                  </Grid>
-
-                  <Border Height="1" Background="#1EFFFFFF" />
-
-                  <Grid Margin="16,12">
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="*" />
-                      <ColumnDefinition Width="228" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Margin="0,0,16,0">
-                      <TextBlock Text="Blur intensity" FontSize="13" FontWeight="SemiBold" />
-                      <TextBlock Text="Controls GPU Gaussian blur radius over desktop and windows behind (0–100%)" FontSize="11.5" Opacity="0.72" TextWrapping="Wrap" />
-                    </StackPanel>
-                    <DockPanel Grid.Column="1" VerticalAlignment="Center">
-                      <TextBlock x:Name="BlurIntensityValueText" DockPanel.Dock="Right" Width="40" TextAlignment="Right" VerticalAlignment="Center" FontSize="12" Text="68%" />
-                      <Slider x:Name="BlurIntensitySlider" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center" ValueChanged="BlurIntensitySlider_ValueChanged" />
-                    </DockPanel>
-                  </Grid>
-
-                  <Border Height="1" Background="#1EFFFFFF" />
-
-                  <Grid Margin="16,12">
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="*" />
-                      <ColumnDefinition Width="228" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Margin="0,0,16,0">
-                      <TextBlock Text="Tint strength" FontSize="13" FontWeight="SemiBold" />
-                      <TextBlock Text="Adjusts the dark/light glass tint opacity over the blurred backdrop (0–100%)" FontSize="11.5" Opacity="0.72" TextWrapping="Wrap" />
-                    </StackPanel>
-                    <DockPanel Grid.Column="1" VerticalAlignment="Center">
-                      <TextBlock x:Name="TintStrengthValueText" DockPanel.Dock="Right" Width="40" TextAlignment="Right" VerticalAlignment="Center" FontSize="12" Text="36%" />
-                      <Slider x:Name="TintStrengthSlider" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center" ValueChanged="TintStrengthSlider_ValueChanged" />
-                    </DockPanel>
-                  </Grid>
-
-                  <Border Height="1" Background="#1EFFFFFF" />
-
-                  <Grid Margin="16,12">
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="*" />
-                      <ColumnDefinition Width="228" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Margin="0,0,16,0">
-                      <TextBlock Text="Background adaptation" FontSize="13" FontWeight="SemiBold" />
-                      <TextBlock Text="Allow wallpaper and underlying window colors to influence the glass tone" FontSize="11.5" Opacity="0.72" TextWrapping="Wrap" />
-                    </StackPanel>
-                    <CheckBox x:Name="BackgroundAdaptationCheckBox" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Content="ON" Checked="BackgroundAdaptationCheckBox_Changed" Unchecked="BackgroundAdaptationCheckBox_Changed" />
-                  </Grid>
-
-                  <Border Height="1" Background="#1EFFFFFF" />
-
-                  <Grid Margin="16,12">
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="*" />
-                      <ColumnDefinition Width="228" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Margin="0,0,16,0">
-                      <TextBlock Text="Application theme" FontSize="13" FontWeight="SemiBold" />
-                      <TextBlock Text="Match Windows theme or force Light / Dark appearance" FontSize="11.5" Opacity="0.72" TextWrapping="Wrap" />
-                    </StackPanel>
-                    <ComboBox x:Name="ThemeCombo" Grid.Column="1" VerticalAlignment="Center" SelectionChanged="ThemeCombo_SelectionChanged">
-                      <ComboBoxItem Content="Use system setting" Tag="System" />
-                      <ComboBoxItem Content="Light" Tag="Light" />
-                      <ComboBoxItem Content="Dark" Tag="Dark" />
-                    </ComboBox>
-                  </Grid>
-                </StackPanel>
-              </Border>
-
-              <TextBlock Text="Document Viewing" FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,8" />
-              <Border BorderBrush="#1C808080" BorderThickness="1" CornerRadius="4" Margin="0,0,0,20">
-                <StackPanel>
-                  <Grid Margin="16,12">
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="*" />
-                      <ColumnDefinition Width="200" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel>
-                      <TextBlock Text="Default zoom mode" FontSize="13" FontWeight="SemiBold" />
-                      <TextBlock Text="Applied automatically when opening documents" FontSize="11.5" Opacity="0.68" />
-                    </StackPanel>
-                    <ComboBox x:Name="DefaultZoomCombo" Grid.Column="1" VerticalAlignment="Center" SelectionChanged="DefaultZoomCombo_SelectionChanged">
-                      <ComboBoxItem Content="Fit Width" Tag="FitWidth" />
-                      <ComboBoxItem Content="Fit Page" Tag="FitPage" />
-                      <ComboBoxItem Content="100% Actual Size" Tag="ActualSize" />
-                    </ComboBox>
-                  </Grid>
-
-                  <Border Height="1" Background="#14808080" />
-
-                  <Grid Margin="16,12">
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="*" />
-                      <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel>
-                      <TextBlock Text="Show bottom status bar" FontSize="13" FontWeight="SemiBold" />
-                      <TextBlock Text="Displays page/slide progress and zoom level" FontSize="11.5" Opacity="0.68" />
-                    </StackPanel>
-                    <CheckBox x:Name="ShowStatusBarCheckBox" Grid.Column="1" VerticalAlignment="Center" Checked="ShowStatusBarCheckBox_Changed" Unchecked="ShowStatusBarCheckBox_Changed" />
-                  </Grid>
-                </StackPanel>
-              </Border>
-
-              <TextBlock Text="Windows File Associations" FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,8" />
-              <Border BorderBrush="#1C808080" BorderThickness="1" CornerRadius="4" Margin="0,0,0,20">
-                <StackPanel Margin="16,12">
-                  <TextBlock Text="Supported extensions: .pdf, .doc, .docx, .ppt, .pptx, .html, .htm" FontSize="12.5" FontWeight="SemiBold" />
-                  <TextBlock x:Name="FileAssocStatusText" FontSize="12" Opacity="0.72" Margin="0,4,0,12" />
-                  <StackPanel Orientation="Horizontal">
-                    <Button Content="Register Open With Associations" Padding="12,6" Margin="0,0,8,0" Click="RegisterAssociations_Click" />
-                    <Button Content="Unregister" Padding="12,6" Margin="0,0,8,0" Click="UnregisterAssociations_Click" />
-                    <Button Content="Open Windows Default Apps" Padding="12,6" Click="OpenWindowsDefaultApps_Click" />
-                  </StackPanel>
-                </StackPanel>
-              </Border>
-
-              <TextBlock Text="About" FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,8" />
-              <Border BorderBrush="#1C808080" BorderThickness="1" CornerRadius="4">
-                <Grid Margin="16,12">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                  </Grid.ColumnDefinitions>
-                  <StackPanel>
-                    <TextBlock Text="ClearOffice Viewer 1.1.1" FontSize="13" FontWeight="SemiBold" />
-                    <TextBlock Text="Lightweight native Windows 11 office document viewer · MIT License" FontSize="11.5" Opacity="0.68" />
-                  </StackPanel>
-                  <Button Grid.Column="1" Content="Open Logs Folder" Padding="12,6" VerticalAlignment="Center" Click="OpenLogsFolder_Click" />
-                </Grid>
-              </Border>
-            </StackPanel>
-          </ScrollViewer>
-
-          <!-- ACTIVE DOCUMENT VIEWER HOST -->
-          <ContentControl x:Name="ViewerHost" Visibility="Collapsed" />
-
-          <!-- LOADING OVERLAY -->
-          <Border x:Name="LoadingOverlay" Visibility="Collapsed" Background="#33000000">
-            <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="20,14" CornerRadius="6" Background="{DynamicResource SolidBackgroundFillColorSecondaryBrush}" BorderBrush="#26808080" BorderThickness="1">
-              <TextBlock x:Name="LoadingMessageText" Text="Opening file..." FontSize="13" />
             </Border>
-          </Border>
-        </Grid>
-      </Border>
-    </Grid>
+            <Button Style="{StaticResource ToolbarIconButtonStyle}" ToolTip="Next Page" Click="NextPage_Click">
+              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE76C;" FontSize="12" />
+            </Button>
+            <Button Style="{StaticResource ToolbarIconButtonStyle}" ToolTip="Last Page" Click="LastPage_Click">
+              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE893;" FontSize="12" />
+            </Button>
 
-    <!-- 4. Bottom Status Bar -->
-    <Border x:Name="StatusBarBorder"
+            <Border Width="1" Height="16" Background="{DynamicResource BorderBrush}" Margin="6,0" />
+
+            <Button Style="{StaticResource ToolbarIconButtonStyle}" ToolTip="Zoom Out (Ctrl+-)" Click="ZoomOut_Click">
+              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE71F;" FontSize="14" />
+            </Button>
+            <Button x:Name="ZoomDropdownBtn"
+                    Style="{StaticResource ToolbarOutlineButtonStyle}"
+                    Margin="2,0"
+                    ToolTip="Zoom Level"
+                    Click="ZoomDropdownBtn_Click">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock x:Name="ToolbarZoomText" Text="100%" FontSize="12" VerticalAlignment="Center" Margin="0,0,4,0" />
+                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE70D;" FontSize="9" Foreground="{DynamicResource OnSurfaceMutedBrush}" VerticalAlignment="Center" />
+              </StackPanel>
+              <Button.ContextMenu>
+                <ContextMenu Placement="Bottom">
+                  <MenuItem Header="50%" Click="ZoomPreset_Click" Tag="50" />
+                  <MenuItem Header="75%" Click="ZoomPreset_Click" Tag="75" />
+                  <MenuItem Header="100%" Click="ZoomPreset_Click" Tag="100" />
+                  <MenuItem Header="115%" Click="ZoomPreset_Click" Tag="115" />
+                  <MenuItem Header="125%" Click="ZoomPreset_Click" Tag="125" />
+                  <MenuItem Header="150%" Click="ZoomPreset_Click" Tag="150" />
+                  <MenuItem Header="200%" Click="ZoomPreset_Click" Tag="200" />
+                  <Separator />
+                  <MenuItem Header="Fit Width" Click="FitWidth_Click" />
+                  <MenuItem Header="Fit Page" Click="FitPage_Click" />
+                </ContextMenu>
+              </Button.ContextMenu>
+            </Button>
+            <Button Style="{StaticResource ToolbarIconButtonStyle}" ToolTip="Zoom In (Ctrl++)" Click="ZoomIn_Click">
+              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8A3;" FontSize="14" />
+            </Button>
+
+            <Border Width="1" Height="16" Background="{DynamicResource BorderBrush}" Margin="6,0" />
+
+            <Button x:Name="FitPageToolbarBtn" Style="{StaticResource ToolbarIconButtonStyle}" ToolTip="Fit Page (Ctrl+0)" Click="FitPage_Click">
+              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE9A6;" FontSize="14" />
+            </Button>
+            <Button x:Name="FitWidthToolbarBtn" Style="{StaticResource ToolbarIconButtonStyle}" ToolTip="Fit Width" Click="FitWidth_Click">
+              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE740;" FontSize="14" />
+            </Button>
+            <Button x:Name="LayoutModeBtn" Style="{StaticResource ToolbarIconButtonStyle}" ToolTip="Page Layout (Single / Continuous / Two-Page)" Click="LayoutModeBtn_Click">
+              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8B9;" FontSize="14" />
+              <Button.ContextMenu>
+                <ContextMenu Placement="Bottom">
+                  <MenuItem Header="Single Page" Click="SetLayout_Click" Tag="SinglePage" />
+                  <MenuItem Header="Continuous Scrolling" Click="SetLayout_Click" Tag="Continuous" />
+                  <MenuItem Header="Two-Page View" Click="SetLayout_Click" Tag="TwoPage" />
+                  <MenuItem Header="Two-Page Continuous" Click="SetLayout_Click" Tag="TwoPageContinuous" />
+                </ContextMenu>
+              </Button.ContextMenu>
+            </Button>
+            <Button x:Name="RotateToolbarBtn" Style="{StaticResource ToolbarIconButtonStyle}" ToolTip="Rotate Clockwise" Click="RotateClockwise_Click">
+              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE7AD;" FontSize="14" />
+            </Button>
+            <Button x:Name="PresentToolbarBtn"
+                    Style="{StaticResource ToolbarOutlineButtonStyle}"
+                    Visibility="Collapsed"
+                    Margin="4,0,0,0"
+                    ToolTip="Full-Screen Presentation (F5)"
+                    Click="PresentToolbar_Click">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE768;" FontSize="12" VerticalAlignment="Center" Margin="0,0,5,0" />
+                <TextBlock Text="Present" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+
+          <!-- Right: Find, Annotate, Properties -->
+          <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button x:Name="FindToolbarBtn"
+                    Style="{StaticResource ToolbarOutlineButtonStyle}"
+                    ToolTip="Search Document (Ctrl+F)"
+                    Click="FindToolbar_Click"
+                    Margin="0,0,4,0">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE721;" FontSize="13" Foreground="{DynamicResource OnSurfaceMutedBrush}" VerticalAlignment="Center" Margin="0,0,5,0" />
+                <TextBlock Text="Find" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+
+            <Button x:Name="AnnotateToggleBtn"
+                    Style="{StaticResource ToolbarOutlineButtonStyle}"
+                    ToolTip="Toggle Annotation &amp; PDF Edit Tools"
+                    Click="ToggleAnnotateBar_Click"
+                    Margin="0,0,4,0">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE70F;" FontSize="13" VerticalAlignment="Center" Margin="0,0,5,0" />
+                <TextBlock Text="Annotate" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+
+            <Button x:Name="PropertiesToggleBtn"
+                    Style="{StaticResource ToolbarIconButtonStyle}"
+                    ToolTip="Toggle Properties Panel"
+                    Click="TogglePropertiesPanel_Click">
+              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE89F;" FontSize="14" />
+            </Button>
+          </StackPanel>
+        </Grid>
+
+        <!-- LIBRARY TOOLBAR (matches Stitch document_library/code.html) -->
+        <Grid x:Name="LibraryToolbar" Visibility="Collapsed">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+
+          <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button Style="{StaticResource PrimaryButtonStyle}" Click="OpenDocument_Click" Margin="0,0,8,0">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8E5;" FontSize="13" Foreground="{DynamicResource OnPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <TextBlock Text="Open Document..." Foreground="{DynamicResource OnPrimaryBrush}" FontWeight="SemiBold" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Style="{StaticResource ToolbarOutlineButtonStyle}" Click="LibraryAddFolder_Click">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8F4;" FontSize="13" Foreground="{DynamicResource OnSurfaceMutedBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <TextBlock Text="Add Folder" FontWeight="SemiBold" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+
+          <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+            <Grid Width="230" Margin="0,0,8,0">
+              <TextBox x:Name="LibraryFilterBox"
+                       Style="{StaticResource StitchTextBoxStyle}"
+                       Height="28"
+                       Padding="26,0,8,0"
+                       TextChanged="LibraryFilterBox_TextChanged" />
+              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                         Text="&#xE721;"
+                         FontSize="12"
+                         Foreground="{DynamicResource OnSurfaceMutedBrush}"
+                         IsHitTestVisible="False"
+                         HorizontalAlignment="Left"
+                         VerticalAlignment="Center"
+                         Margin="8,0,0,0" />
+              <TextBlock x:Name="LibraryFilterPlaceholder"
+                         Text="Filter documents..."
+                         FontSize="12"
+                         Foreground="{DynamicResource OnSurfaceMutedBrush}"
+                         IsHitTestVisible="False"
+                         VerticalAlignment="Center"
+                         Margin="28,0,0,0" />
+            </Grid>
+
+            <ComboBox x:Name="LibrarySortCombo"
+                      Width="136"
+                      Height="28"
+                      FontSize="12"
+                      Margin="0,0,8,0"
+                      SelectionChanged="LibrarySortCombo_SelectionChanged">
+              <ComboBoxItem Content="Last Opened" Tag="LastOpenedDesc" IsSelected="True" />
+              <ComboBoxItem Content="Name (A-Z)" Tag="NameAsc" />
+              <ComboBoxItem Content="File Type" Tag="FileTypeAsc" />
+              <ComboBoxItem Content="File Size" Tag="FileSizeDesc" />
+            </ComboBox>
+
+            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4">
+              <StackPanel Orientation="Horizontal">
+                <Button x:Name="LibraryGridBtn"
+                        Style="{StaticResource ToolbarIconButtonStyle}"
+                        Width="27" Height="26"
+                        ToolTip="Grid View"
+                        Click="LibraryGridView_Click">
+                  <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xF0E2;" FontSize="13" />
+                </Button>
+                <Button x:Name="LibraryListBtn"
+                        Style="{StaticResource ToolbarIconButtonStyle}"
+                        Width="27" Height="26"
+                        ToolTip="List View"
+                        Click="LibraryListView_Click">
+                  <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8FD;" FontSize="13" />
+                </Button>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </Grid>
+
+        <!-- HISTORY TOOLBAR -->
+        <Grid x:Name="HistoryToolbar" Visibility="Collapsed">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+
+          <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button Style="{StaticResource PrimaryButtonStyle}" Click="OpenDocument_Click" Margin="0,0,8,0">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8E5;" FontSize="13" Foreground="{DynamicResource OnPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <TextBlock Text="Open Document..." Foreground="{DynamicResource OnPrimaryBrush}" FontWeight="SemiBold" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Style="{StaticResource ToolbarOutlineButtonStyle}" Click="ClearHistory_Click">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE74D;" FontSize="13" Foreground="{DynamicResource DangerBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <TextBlock Text="Clear History" FontWeight="SemiBold" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+
+          <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+            <Grid Width="240" Margin="0,0,8,0">
+              <TextBox x:Name="HistoryFilterBox"
+                       Style="{StaticResource StitchTextBoxStyle}"
+                       Height="28"
+                       Padding="26,0,8,0"
+                       TextChanged="HistoryFilterBox_TextChanged" />
+              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                         Text="&#xE721;"
+                         FontSize="12"
+                         Foreground="{DynamicResource OnSurfaceMutedBrush}"
+                         IsHitTestVisible="False"
+                         HorizontalAlignment="Left"
+                         VerticalAlignment="Center"
+                         Margin="8,0,0,0" />
+              <TextBlock x:Name="HistoryFilterPlaceholder"
+                         Text="Search history..."
+                         FontSize="12"
+                         Foreground="{DynamicResource OnSurfaceMutedBrush}"
+                         IsHitTestVisible="False"
+                         VerticalAlignment="Center"
+                         Margin="28,0,0,0" />
+            </Grid>
+
+            <ComboBox x:Name="HistorySortCombo"
+                      Width="148"
+                      Height="28"
+                      FontSize="12"
+                      SelectionChanged="HistorySortCombo_SelectionChanged">
+              <ComboBoxItem Content="Last Opened" Tag="LastOpenedDesc" IsSelected="True" />
+              <ComboBoxItem Content="Name (A-Z)" Tag="NameAsc" />
+              <ComboBoxItem Content="File Type" Tag="FileTypeAsc" />
+              <ComboBoxItem Content="Most Opened" Tag="OpenCountDesc" />
+              <ComboBoxItem Content="File Size" Tag="FileSizeDesc" />
+            </ComboBox>
+          </StackPanel>
+        </Grid>
+      </Grid>
+    </Border>
+
+    <!-- 4. Dedicated Annotation & PDF Edit Toolbar (36px, matches Stitch pdf_reader_with_annotations/code.html) -->
+    <Border x:Name="AnnotationToolbar"
             Grid.Row="3"
-            BorderThickness="0,1,0,0"
-            BorderBrush="#18808080"
-            Padding="14,0">
+            Visibility="Collapsed"
+            Height="36"
+            Background="{DynamicResource SurfaceBrush}"
+            BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="12,0">
       <Grid>
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
 
-        <TextBlock x:Name="StatusLeftText"
-                   Grid.Column="0"
-                   VerticalAlignment="Center"
-                   FontSize="11.5"
-                   Opacity="0.78"
-                   Text="Ready"
-                   TextTrimming="CharacterEllipsis" />
+        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="ToolSelectBtn" Style="{StaticResource ToolbarIconButtonStyle}" ToolTip="Select / Pan" Tag="Select" Click="PdfToolBtn_Click">
+            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE7C2;" FontSize="14" />
+          </Button>
+          <Button x:Name="ToolHighlightBtn" Style="{StaticResource ToolbarOutlineButtonStyle}" Height="26" Margin="2,0" ToolTip="Highlight Text" Tag="Highlight" Click="PdfToolBtn_Click">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE7E6;" FontSize="13" VerticalAlignment="Center" Margin="0,0,5,0" />
+              <TextBlock Text="Highlight" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="ToolUnderlineBtn" Style="{StaticResource ToolbarIconButtonStyle}" ToolTip="Underline Text" Tag="Underline" Click="PdfToolBtn_Click">
+            <TextBlock Text="U" FontSize="13" FontWeight="SemiBold" TextDecorations="Underline" />
+          </Button>
+          <Button x:Name="ToolStrikeBtn" Style="{StaticResource ToolbarIconButtonStyle}" ToolTip="Strikethrough Text" Tag="Strikethrough" Click="PdfToolBtn_Click">
+            <TextBlock Text="S" FontSize="13" FontWeight="SemiBold" TextDecorations="Strikethrough" />
+          </Button>
+
+          <Border Width="1" Height="16" Background="{DynamicResource BorderBrush}" Margin="6,0" />
+
+          <Button x:Name="ToolCommentBtn" Style="{StaticResource ToolbarIconButtonStyle}" ToolTip="Add Text Comment" Tag="Comment" Click="PdfToolBtn_Click">
+            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE90A;" FontSize="14" />
+          </Button>
+          <Button x:Name="ToolStickyBtn" Style="{StaticResource ToolbarIconButtonStyle}" ToolTip="Sticky Note" Tag="StickyNote" Click="PdfToolBtn_Click">
+            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE70B;" FontSize="14" />
+          </Button>
+          <Button x:Name="ToolTextBoxBtn" Style="{StaticResource ToolbarIconButtonStyle}" ToolTip="Add Text Box" Tag="TextBox" Click="PdfToolBtn_Click">
+            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8D2;" FontSize="14" />
+          </Button>
+          <Button x:Name="ToolEditTextBtn" Style="{StaticResource ToolbarOutlineButtonStyle}" Height="26" Margin="2,0" ToolTip="Edit / Replace Existing PDF Text" Tag="EditText" Click="PdfToolBtn_Click">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE70F;" FontSize="12" VerticalAlignment="Center" Margin="0,0,5,0" />
+              <TextBlock Text="Edit PDF Text" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+
+          <Border Width="1" Height="16" Background="{DynamicResource BorderBrush}" Margin="6,0" />
+
+          <Button x:Name="ToolFreehandBtn" Style="{StaticResource ToolbarIconButtonStyle}" ToolTip="Freehand Drawing" Tag="Freehand" Click="PdfToolBtn_Click">
+            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xED63;" FontSize="14" />
+          </Button>
+          <Button x:Name="ToolRectBtn" Style="{StaticResource ToolbarIconButtonStyle}" ToolTip="Rectangle" Tag="Rectangle" Click="PdfToolBtn_Click">
+            <Rectangle Width="13" Height="10" Stroke="{DynamicResource OnSurfaceBrush}" StrokeThickness="1.5" />
+          </Button>
+          <Button x:Name="ToolCircleBtn" Style="{StaticResource ToolbarIconButtonStyle}" ToolTip="Circle" Tag="Circle" Click="PdfToolBtn_Click">
+            <Ellipse Width="12" Height="12" Stroke="{DynamicResource OnSurfaceBrush}" StrokeThickness="1.5" />
+          </Button>
+          <Button x:Name="ToolArrowBtn" Style="{StaticResource ToolbarIconButtonStyle}" ToolTip="Arrow" Tag="Arrow" Click="PdfToolBtn_Click">
+            <TextBlock Text="↗" FontSize="14" FontWeight="Bold" />
+          </Button>
+
+          <Border Width="1" Height="16" Background="{DynamicResource BorderBrush}" Margin="6,0" />
+
+          <Button x:Name="ToolEraserBtn" Style="{StaticResource ToolbarIconButtonStyle}" ToolTip="Eraser" Tag="Eraser" Click="PdfToolBtn_Click">
+            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE75C;" FontSize="14" />
+          </Button>
+        </StackPanel>
+
+        <!-- Restrained 5-Color Annotation Palette -->
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+          <TextBlock Text="Color:" FontSize="11.5" Foreground="{DynamicResource OnSurfaceMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+          <Button x:Name="SwatchYellow" Width="16" Height="16" Margin="2,0" Tag="#FDE047" ToolTip="Yellow" Click="ColorSwatch_Click" Cursor="Hand">
+            <Button.Template>
+              <ControlTemplate TargetType="Button">
+                <Ellipse Fill="#FDE047" Stroke="{DynamicResource OnSurfaceBrush}" StrokeThickness="1.2" />
+              </ControlTemplate>
+            </Button.Template>
+          </Button>
+          <Button x:Name="SwatchGreen" Width="16" Height="16" Margin="2,0" Tag="#86EFAC" ToolTip="Green" Click="ColorSwatch_Click" Cursor="Hand">
+            <Button.Template>
+              <ControlTemplate TargetType="Button">
+                <Ellipse Fill="#86EFAC" Stroke="{DynamicResource BorderBrush}" StrokeThickness="1" />
+              </ControlTemplate>
+            </Button.Template>
+          </Button>
+          <Button x:Name="SwatchBlue" Width="16" Height="16" Margin="2,0" Tag="#93C5FD" ToolTip="Blue" Click="ColorSwatch_Click" Cursor="Hand">
+            <Button.Template>
+              <ControlTemplate TargetType="Button">
+                <Ellipse Fill="#93C5FD" Stroke="{DynamicResource BorderBrush}" StrokeThickness="1" />
+              </ControlTemplate>
+            </Button.Template>
+          </Button>
+          <Button x:Name="SwatchPink" Width="16" Height="16" Margin="2,0" Tag="#F9A8D4" ToolTip="Pink" Click="ColorSwatch_Click" Cursor="Hand">
+            <Button.Template>
+              <ControlTemplate TargetType="Button">
+                <Ellipse Fill="#F9A8D4" Stroke="{DynamicResource BorderBrush}" StrokeThickness="1" />
+              </ControlTemplate>
+            </Button.Template>
+          </Button>
+          <Button x:Name="SwatchOrange" Width="16" Height="16" Margin="2,0" Tag="#FDBA74" ToolTip="Orange" Click="ColorSwatch_Click" Cursor="Hand">
+            <Button.Template>
+              <ControlTemplate TargetType="Button">
+                <Ellipse Fill="#FDBA74" Stroke="{DynamicResource BorderBrush}" StrokeThickness="1" />
+              </ControlTemplate>
+            </Button.Template>
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- 5. Main Workspace Area -->
+    <Grid Grid.Row="4">
+      <!-- A. READER WORKSPACE -->
+      <Grid x:Name="ReaderWorkspace" Visibility="Visible">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition x:Name="LeftSidebarCol" Width="240" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition x:Name="RightPropertiesCol" Width="0" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Left Collapsible Sidebar (Thumbnails | TOC | Annotations | Search) -->
+        <Border x:Name="ReaderLeftSidebar"
+                Grid.Column="0"
+                Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="0,0,1,0">
+          <Grid>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="36" />
+              <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- 4 Sidebar Tabs -->
+            <Grid Grid.Row="0" Background="{DynamicResource SurfaceBrush}">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Border Grid.ColumnSpan="4" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" />
+
+              <Button x:Name="SideTabThumbsBtn" Grid.Column="0" Background="Transparent" BorderThickness="0,0,0,2" ToolTip="Page Thumbnails" Tag="Thumbs" Click="ReaderSideTab_Click" Cursor="Hand">
+                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xF0E2;" FontSize="14" />
+              </Button>
+              <Button x:Name="SideTabTocBtn" Grid.Column="1" Background="Transparent" BorderThickness="0,0,0,2" ToolTip="Table of Contents" Tag="Toc" Click="ReaderSideTab_Click" Cursor="Hand">
+                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8FD;" FontSize="14" />
+              </Button>
+              <Button x:Name="SideTabAnnosBtn" Grid.Column="2" Background="Transparent" BorderThickness="0,0,0,2" ToolTip="Annotations &amp; Edits" Tag="Annos" Click="ReaderSideTab_Click" Cursor="Hand">
+                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE90A;" FontSize="14" />
+              </Button>
+              <Button x:Name="SideTabSearchBtn" Grid.Column="3" Background="Transparent" BorderThickness="0,0,0,2" ToolTip="Search Document (Ctrl+F)" Tag="Search" Click="ReaderSideTab_Click" Cursor="Hand">
+                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE721;" FontSize="14" />
+              </Button>
+            </Grid>
+
+            <!-- Tab 1: Thumbnails -->
+            <Grid x:Name="SidePanelThumbs" Grid.Row="1" Visibility="Visible">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+              </Grid.RowDefinitions>
+              <Border Grid.Row="0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="12,8">
+                <DockPanel>
+                  <TextBlock x:Name="ThumbsCountLabel" DockPanel.Dock="Right" Text="0 pp" FontSize="11" Foreground="{DynamicResource OnSurfaceMutedBrush}" VerticalAlignment="Center" />
+                  <TextBlock Text="Page Thumbnails" FontSize="12.5" FontWeight="Bold" />
+                </DockPanel>
+              </Border>
+              <ListBox x:Name="ThumbsListBox"
+                       Grid.Row="1"
+                       Background="Transparent"
+                       BorderThickness="0"
+                       Padding="8"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                       SelectionChanged="ThumbsListBox_SelectionChanged">
+                <ListBox.ItemContainerStyle>
+                  <Style TargetType="ListBoxItem">
+                    <Setter Property="HorizontalContentAlignment" Value="Center" />
+                    <Setter Property="Padding" Value="4" />
+                    <Setter Property="Margin" Value="0,4" />
+                  </Style>
+                </ListBox.ItemContainerStyle>
+              </ListBox>
+            </Grid>
+
+            <!-- Tab 2: Table of Contents -->
+            <Grid x:Name="SidePanelToc" Grid.Row="1" Visibility="Collapsed">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+              </Grid.RowDefinitions>
+              <Border Grid.Row="0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="12,8">
+                <TextBlock Text="Table of Contents" FontSize="12.5" FontWeight="Bold" />
+              </Border>
+              <TextBlock x:Name="TocEmptyText" Grid.Row="1" Text="No bookmarks or headings available for this document." FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" TextWrapping="Wrap" Margin="14" />
+              <ListBox x:Name="TocListBox"
+                       Grid.Row="1"
+                       Background="Transparent"
+                       BorderThickness="0"
+                       Padding="4"
+                       SelectionChanged="TocListBox_SelectionChanged">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <DockPanel Margin="4,3">
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding PageLabel}" FontSize="11" Foreground="{DynamicResource OnSurfaceMutedBrush}" Margin="8,0,0,0" />
+                      <TextBlock Text="{Binding IndentedTitle}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </Grid>
+
+            <!-- Tab 3: Annotations List -->
+            <Grid x:Name="SidePanelAnnos" Grid.Row="1" Visibility="Collapsed">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+              </Grid.RowDefinitions>
+              <Border Grid.Row="0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="12,8">
+                <DockPanel>
+                  <TextBlock x:Name="AnnosCountLabel" DockPanel.Dock="Right" Text="0 items" FontSize="11" Foreground="{DynamicResource OnSurfaceMutedBrush}" VerticalAlignment="Center" />
+                  <TextBlock Text="Annotations &amp; Edits" FontSize="12.5" FontWeight="Bold" />
+                </DockPanel>
+              </Border>
+              <TextBlock x:Name="AnnosEmptyText" Grid.Row="1" Text="No annotations or text edits on this document yet." FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" TextWrapping="Wrap" Margin="14" />
+              <ListBox x:Name="AnnosListBox"
+                       Grid.Row="1"
+                       Background="Transparent"
+                       BorderThickness="0"
+                       Padding="0"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                       SelectionChanged="AnnosListBox_SelectionChanged">
+                <ListBox.ItemContainerStyle>
+                  <Style TargetType="ListBoxItem">
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    <Setter Property="Padding" Value="0" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+                    <Setter Property="BorderThickness" Value="0,0,0,1" />
+                  </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <StackPanel Margin="12,10">
+                      <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding PageLabel}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource OnSurfaceMutedBrush}" />
+                        <StackPanel Orientation="Horizontal">
+                          <Ellipse Width="10" Height="10" Fill="{Binding ColorBrush}" Stroke="{DynamicResource BorderBrush}" StrokeThickness="1" Margin="0,0,6,0" VerticalAlignment="Center" />
+                          <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="Bold" />
+                        </StackPanel>
+                      </DockPanel>
+                      <TextBlock Text="{Binding PreviewText}" FontSize="11.5" Foreground="{DynamicResource OnSurfaceBrush}" TextWrapping="Wrap" MaxHeight="34" TextTrimming="CharacterEllipsis" Margin="0,4,0,2" />
+                      <TextBlock Text="{Binding MetaText}" FontSize="11" Foreground="{DynamicResource OnSurfaceMutedBrush}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </Grid>
+
+            <!-- Tab 4: Document Search (matches Stitch pdf_search/code.html) -->
+            <Grid x:Name="SidePanelSearch" Grid.Row="1" Visibility="Collapsed">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+              </Grid.RowDefinitions>
+
+              <Border Grid.Row="0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="12">
+                <StackPanel>
+                  <DockPanel Margin="0,0,0,8">
+                    <TextBlock x:Name="SearchMatchesCountText" DockPanel.Dock="Right" Text="0 matches" FontSize="11" Foreground="{DynamicResource OnSurfaceMutedBrush}" VerticalAlignment="Center" />
+                    <TextBlock Text="Search Document" FontSize="12.5" FontWeight="Bold" />
+                  </DockPanel>
+
+                  <Grid Margin="0,0,0,8">
+                    <TextBox x:Name="SidebarSearchBox"
+                             Style="{StaticResource StitchTextBoxStyle}"
+                             Height="28"
+                             Padding="26,0,8,0"
+                             KeyDown="SidebarSearchBox_KeyDown"
+                             TextChanged="SidebarSearchBox_TextChanged" />
+                    <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                               Text="&#xE721;"
+                               FontSize="12"
+                               Foreground="{DynamicResource OnSurfaceMutedBrush}"
+                               IsHitTestVisible="False"
+                               HorizontalAlignment="Left"
+                               VerticalAlignment="Center"
+                               Margin="8,0,0,0" />
+                  </Grid>
+
+                  <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                      <TextBlock x:Name="SearchPositionText" Text="0 of 0" FontSize="11" Foreground="{DynamicResource OnSurfaceMutedBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                      <Button Style="{StaticResource ToolbarIconButtonStyle}" Width="24" Height="24" ToolTip="Previous Match" Click="SearchPrev_Click">
+                        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE70E;" FontSize="10" />
+                      </Button>
+                      <Button Style="{StaticResource ToolbarIconButtonStyle}" Width="24" Height="24" ToolTip="Next Match" Click="SearchNext_Click">
+                        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE70D;" FontSize="10" />
+                      </Button>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal">
+                      <ToggleButton x:Name="SearchMatchCaseToggle"
+                                    Content="Aa"
+                                    FontFamily="Consolas"
+                                    FontSize="11"
+                                    Padding="6,2"
+                                    Margin="0,0,4,0"
+                                    ToolTip="Match Case"
+                                    Checked="SearchOption_Changed"
+                                    Unchecked="SearchOption_Changed" />
+                      <ToggleButton x:Name="SearchWholeWordToggle"
+                                    Content="\b"
+                                    FontFamily="Consolas"
+                                    FontSize="11"
+                                    Padding="6,2"
+                                    ToolTip="Whole Word"
+                                    Checked="SearchOption_Changed"
+                                    Unchecked="SearchOption_Changed" />
+                    </StackPanel>
+                  </DockPanel>
+                </StackPanel>
+              </Border>
+
+              <ListBox x:Name="SearchResultsListBox"
+                       Grid.Row="1"
+                       Background="Transparent"
+                       BorderThickness="0"
+                       Padding="0"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                       SelectionChanged="SearchResultsListBox_SelectionChanged">
+                <ListBox.ItemContainerStyle>
+                  <Style TargetType="ListBoxItem">
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    <Setter Property="Padding" Value="0" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+                    <Setter Property="BorderThickness" Value="0,0,0,1" />
+                  </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <StackPanel Margin="12,10">
+                      <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding MatchTag}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource OnSurfaceMutedBrush}" />
+                        <TextBlock Text="{Binding HeaderLabel}" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource OnSurfaceMutedBrush}" />
+                      </DockPanel>
+                      <TextBlock Text="{Binding Snippet}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </Grid>
+          </Grid>
+        </Border>
+
+        <!-- Center Document Viewing Canvas (#E7E8EB Light / #17181A Dark) -->
+        <Grid Grid.Column="1" Background="{DynamicResource CanvasBrush}">
+          <ContentControl x:Name="ViewerHost" Visibility="Collapsed" />
+
+          <!-- Empty State when Reader selected with no open file -->
+          <StackPanel x:Name="ReaderEmptyState"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Center"
+                      MaxWidth="420">
+            <TextBlock Text="No Document Open" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,6" />
+            <TextBlock Text="Open a PDF, Word, PowerPoint, Excel/CSV, Image, or HTML file, or drag and drop a file onto this window."
+                       FontSize="12.5"
+                       Foreground="{DynamicResource OnSurfaceMutedBrush}"
+                       TextAlignment="Center"
+                       TextWrapping="Wrap"
+                       Margin="0,0,0,16" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+              <Button Style="{StaticResource PrimaryButtonStyle}" Content="Open Document..." Click="OpenDocument_Click" Margin="0,0,8,0" />
+              <Button Style="{StaticResource ToolbarOutlineButtonStyle}" Content="Browse Library" Tag="Library" Click="NavSection_Click" />
+            </StackPanel>
+          </StackPanel>
+
+          <!-- Loading Overlay -->
+          <Border x:Name="LoadingOverlay" Visibility="Collapsed" Background="#40000000">
+            <Border HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Padding="20,12"
+                    CornerRadius="4"
+                    Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1">
+              <TextBlock x:Name="LoadingMessageText" Text="Opening file..." FontSize="13" FontWeight="SemiBold" />
+            </Border>
+          </Border>
+        </Grid>
+
+        <!-- Right Properties Panel (256px, matches Stitch pdf_reader_with_annotations/code.html) -->
+        <Border x:Name="ReaderPropertiesPanel"
+                Grid.Column="2"
+                Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="1,0,0,0">
+          <Grid>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="12,8">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource ToolbarIconButtonStyle}" Width="22" Height="22" ToolTip="Close Properties" Click="ClosePropertiesPanel_Click">
+                  <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8BB;" FontSize="10" />
+                </Button>
+                <TextBlock Text="Properties" FontSize="12.5" FontWeight="Bold" VerticalAlignment="Center" />
+              </DockPanel>
+            </Border>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+              <StackPanel>
+                <!-- Selected Annotation / PDF Text Edit Section -->
+                <Border x:Name="PropSelectionSection" Visibility="Collapsed" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="12">
+                  <StackPanel>
+                    <TextBlock x:Name="PropSelectionHeader" Text="Selected Annotation" FontSize="12" FontWeight="Bold" Margin="0,0,0,8" />
+
+                    <Grid Margin="0,0,0,10">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="72" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+                      <Grid.RowDefinitions>
+                        <RowDefinition Height="22" />
+                        <RowDefinition Height="22" />
+                        <RowDefinition Height="22" />
+                      </Grid.RowDefinitions>
+                      <TextBlock Grid.Row="0" Grid.Column="0" Text="Type" FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" />
+                      <TextBlock x:Name="PropTypeText" Grid.Row="0" Grid.Column="1" FontSize="12" FontWeight="Bold" />
+                      <TextBlock Grid.Row="1" Grid.Column="0" Text="Author" FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" />
+                      <TextBlock x:Name="PropAuthorText" Grid.Row="1" Grid.Column="1" FontSize="12" />
+                      <TextBlock Grid.Row="2" Grid.Column="0" Text="Modified" FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" />
+                      <TextBlock x:Name="PropModifiedText" Grid.Row="2" Grid.Column="1" FontSize="12" />
+                    </Grid>
+
+                    <!-- Original text display when replacing existing PDF text -->
+                    <StackPanel x:Name="PropOriginalTextPanel" Visibility="Collapsed" Margin="0,0,0,8">
+                      <TextBlock Text="Original PDF Text" FontSize="11.5" Foreground="{DynamicResource OnSurfaceMutedBrush}" Margin="0,0,0,2" />
+                      <TextBlock x:Name="PropOriginalTextBlock" FontSize="11.5" TextWrapping="Wrap" Background="{DynamicResource AppBgBrush}" Padding="6,4" />
+                    </StackPanel>
+
+                    <!-- Color & Opacity / Font Size -->
+                    <TextBlock Text="Color" FontSize="12" FontWeight="Bold" Margin="0,0,0,6" />
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                      <Button Width="18" Height="18" Margin="0,0,6,0" Tag="#FDE047" Click="PropColor_Click" Cursor="Hand"><Button.Template><ControlTemplate TargetType="Button"><Ellipse Fill="#FDE047" Stroke="{DynamicResource BorderBrush}" StrokeThickness="1" /></ControlTemplate></Button.Template></Button>
+                      <Button Width="18" Height="18" Margin="0,0,6,0" Tag="#86EFAC" Click="PropColor_Click" Cursor="Hand"><Button.Template><ControlTemplate TargetType="Button"><Ellipse Fill="#86EFAC" Stroke="{DynamicResource BorderBrush}" StrokeThickness="1" /></ControlTemplate></Button.Template></Button>
+                      <Button Width="18" Height="18" Margin="0,0,6,0" Tag="#93C5FD" Click="PropColor_Click" Cursor="Hand"><Button.Template><ControlTemplate TargetType="Button"><Ellipse Fill="#93C5FD" Stroke="{DynamicResource BorderBrush}" StrokeThickness="1" /></ControlTemplate></Button.Template></Button>
+                      <Button Width="18" Height="18" Margin="0,0,6,0" Tag="#F9A8D4" Click="PropColor_Click" Cursor="Hand"><Button.Template><ControlTemplate TargetType="Button"><Ellipse Fill="#F9A8D4" Stroke="{DynamicResource BorderBrush}" StrokeThickness="1" /></ControlTemplate></Button.Template></Button>
+                      <Button Width="18" Height="18" Margin="0,0,6,0" Tag="#FDBA74" Click="PropColor_Click" Cursor="Hand"><Button.Template><ControlTemplate TargetType="Button"><Ellipse Fill="#FDBA74" Stroke="{DynamicResource BorderBrush}" StrokeThickness="1" /></ControlTemplate></Button.Template></Button>
+                      <Button Width="18" Height="18" Margin="0,0,6,0" Tag="#191C1E" ToolTip="Black Ink" Click="PropColor_Click" Cursor="Hand"><Button.Template><ControlTemplate TargetType="Button"><Ellipse Fill="#191C1E" Stroke="{DynamicResource BorderBrush}" StrokeThickness="1" /></ControlTemplate></Button.Template></Button>
+                    </StackPanel>
+
+                    <StackPanel x:Name="PropOpacityPanel" Margin="0,0,0,10">
+                      <DockPanel Margin="0,0,0,4">
+                        <TextBlock x:Name="PropOpacityValueText" DockPanel.Dock="Right" Text="85%" FontFamily="Consolas" FontSize="11" />
+                        <TextBlock Text="Opacity" FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" />
+                      </DockPanel>
+                      <Slider x:Name="PropOpacitySlider" Minimum="20" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="PropOpacitySlider_ValueChanged" />
+                    </StackPanel>
+
+                    <StackPanel x:Name="PropFontSizePanel" Visibility="Collapsed" Margin="0,0,0,10">
+                      <DockPanel Margin="0,0,0,4">
+                        <TextBlock Text="Font Size (pt)" FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" VerticalAlignment="Center" />
+                        <ComboBox x:Name="PropFontSizeCombo" Width="80" HorizontalAlignment="Right" FontSize="12" SelectionChanged="PropFontSizeCombo_SelectionChanged">
+                          <ComboBoxItem Content="9" />
+                          <ComboBoxItem Content="10" />
+                          <ComboBoxItem Content="11" />
+                          <ComboBoxItem Content="12" IsSelected="True" />
+                          <ComboBoxItem Content="14" />
+                          <ComboBoxItem Content="16" />
+                          <ComboBoxItem Content="18" />
+                          <ComboBoxItem Content="20" />
+                          <ComboBoxItem Content="24" />
+                          <ComboBoxItem Content="32" />
+                        </ComboBox>
+                      </DockPanel>
+                    </StackPanel>
+
+                    <!-- Comment / Text Content Editor -->
+                    <TextBlock x:Name="PropContentLabel" Text="Comment" FontSize="12" FontWeight="Bold" Margin="0,0,0,4" />
+                    <TextBox x:Name="PropCommentTextBox"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             Height="74"
+                             Padding="6"
+                             FontSize="12"
+                             VerticalScrollBarVisibility="Auto"
+                             Background="{DynamicResource SurfaceBrush}"
+                             Foreground="{DynamicResource OnSurfaceBrush}"
+                             BorderBrush="{DynamicResource BorderBrush}"
+                             BorderThickness="1"
+                             TextChanged="PropCommentTextBox_TextChanged" />
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                      <Button Style="{StaticResource ToolbarOutlineButtonStyle}" Height="26" Content="Delete" Margin="0,0,6,0" Click="DeleteSelectedAnnotation_Click" />
+                      <Button Style="{StaticResource PrimaryButtonStyle}" Height="26" Content="Apply" Click="ApplyPropChanges_Click" />
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+
+                <!-- Document Information -->
+                <Border Padding="12">
+                  <StackPanel>
+                    <TextBlock Text="Document Information" FontSize="12" FontWeight="Bold" Margin="0,0,0,8" />
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="90" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+                      <Grid.RowDefinitions>
+                        <RowDefinition Height="22" />
+                        <RowDefinition Height="22" />
+                        <RowDefinition Height="22" />
+                        <RowDefinition Height="22" />
+                        <RowDefinition Height="22" />
+                      </Grid.RowDefinitions>
+                      <TextBlock Grid.Row="0" Grid.Column="0" Text="Format" FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" />
+                      <TextBlock x:Name="InfoFormatText" Grid.Row="0" Grid.Column="1" FontSize="12" Text="—" />
+                      <TextBlock Grid.Row="1" Grid.Column="0" Text="Dimensions" FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" />
+                      <TextBlock x:Name="InfoDimensionsText" Grid.Row="1" Grid.Column="1" FontSize="12" Text="—" />
+                      <TextBlock Grid.Row="2" Grid.Column="0" Text="Details" FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" />
+                      <TextBlock x:Name="InfoVersionText" Grid.Row="2" Grid.Column="1" FontSize="12" Text="—" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Row="3" Grid.Column="0" Text="File Size" FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" />
+                      <TextBlock x:Name="InfoFileSizeText" Grid.Row="3" Grid.Column="1" FontSize="12" Text="—" />
+                      <TextBlock Grid.Row="4" Grid.Column="0" Text="Pages" FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" />
+                      <TextBlock x:Name="InfoPagesText" Grid.Row="4" Grid.Column="1" FontSize="12" Text="—" />
+                    </Grid>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </ScrollViewer>
+          </Grid>
+        </Border>
+      </Grid>
+
+      <!-- B. DOCUMENT LIBRARY WORKSPACE (matches Stitch document_library/code.html) -->
+      <Grid x:Name="LibraryWorkspace" Visibility="Collapsed">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="224" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Left Navigation Rail -->
+        <Border Grid.Column="0"
+                Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="0,0,1,0"
+                Padding="8">
+          <StackPanel>
+            <Button x:Name="LibRailRecentBtn" Margin="0,0,0,4" Padding="8,6" BorderThickness="0" Click="LibraryRail_Click" Tag="Recent" Cursor="Hand">
+              <DockPanel Width="190">
+                <TextBlock x:Name="LibRailRecentCount" DockPanel.Dock="Right" Text="0" FontFamily="Consolas" FontSize="11" VerticalAlignment="Center" />
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE81C;" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0" />
+                  <TextBlock Text="Recent Files" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </StackPanel>
+              </DockPanel>
+            </Button>
+
+            <Button x:Name="LibRailPinnedBtn" Margin="0,0,0,4" Padding="8,6" BorderThickness="0" Click="LibraryRail_Click" Tag="Pinned" Cursor="Hand">
+              <DockPanel Width="190">
+                <TextBlock x:Name="LibRailPinnedCount" DockPanel.Dock="Right" Text="0" FontFamily="Consolas" FontSize="11" VerticalAlignment="Center" />
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE718;" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0" />
+                  <TextBlock Text="Pinned" FontSize="12.5" VerticalAlignment="Center" />
+                </StackPanel>
+              </DockPanel>
+            </Button>
+
+            <Button x:Name="LibRailLocalBtn" Margin="0,0,0,4" Padding="8,6" BorderThickness="0" Click="LibraryRail_Click" Tag="LocalDocuments" Cursor="Hand">
+              <DockPanel Width="190">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8B7;" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0" />
+                  <TextBlock Text="Local Documents" FontSize="12.5" VerticalAlignment="Center" />
+                </StackPanel>
+              </DockPanel>
+            </Button>
+
+            <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="4,8" />
+            <TextBlock Text="ADDED FOLDERS" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource OnSurfaceMutedBrush}" Margin="8,2,0,4" />
+            <ItemsControl x:Name="LibraryCustomFoldersList">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <DockPanel Margin="0,2">
+                    <Button DockPanel.Dock="Right"
+                            Width="22" Height="22"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            ToolTip="Remove folder"
+                            Tag="{Binding}"
+                            Click="RemoveLibraryFolder_Click"
+                            Cursor="Hand">
+                      <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE711;" FontSize="9" Foreground="{DynamicResource OnSurfaceMutedBrush}" />
+                    </Button>
+                    <Button Background="Transparent" BorderThickness="0" Padding="8,5" HorizontalContentAlignment="Left" Tag="{Binding}" Click="SelectCustomFolder_Click" Cursor="Hand">
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE838;" FontSize="13" Foreground="{DynamicResource OnSurfaceMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Text="{Binding}" FontSize="12" TextTrimming="CharacterEllipsis" MaxWidth="138" ToolTip="{Binding}" />
+                      </StackPanel>
+                    </Button>
+                  </DockPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <!-- Library Main Content -->
+        <ScrollViewer Grid.Column="1" Background="{DynamicResource AppBgBrush}" VerticalScrollBarVisibility="Auto" Padding="24">
+          <StackPanel MaxWidth="1040">
+            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,8" Margin="0,0,0,16">
+              <DockPanel>
+                <TextBlock x:Name="LibrarySortLabel" DockPanel.Dock="Right" Text="Sorted by: Last Opened" FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" VerticalAlignment="Bottom" />
+                <TextBlock x:Name="LibraryHeaderTitle" Text="Recent Documents" FontSize="20" FontWeight="SemiBold" />
+              </DockPanel>
+            </Border>
+
+            <TextBlock x:Name="LibraryEmptyText"
+                       Visibility="Collapsed"
+                       Text="No matching documents found. Open a file or drag and drop documents into ClearOffice Viewer."
+                       FontSize="13"
+                       Foreground="{DynamicResource OnSurfaceMutedBrush}"
+                       Margin="0,12" />
+
+            <!-- Grid View -->
+            <ItemsControl x:Name="LibraryGridCards" Visibility="Visible">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <UniformGrid Columns="3" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Background="{DynamicResource SurfaceBrush}"
+                          BorderBrush="{DynamicResource BorderBrush}"
+                          BorderThickness="1"
+                          CornerRadius="4"
+                          Margin="0,0,14,14"
+                          Padding="12"
+                          Cursor="Hand"
+                          Tag="{Binding FilePath}"
+                          MouseLeftButtonUp="LibraryCard_MouseUp">
+                    <StackPanel>
+                      <!-- Document Miniature Preview -->
+                      <Border Height="124"
+                              Background="{DynamicResource CanvasBrush}"
+                              BorderBrush="{DynamicResource BorderBrush}"
+                              BorderThickness="1"
+                              CornerRadius="2"
+                              Margin="0,0,0,10">
+                        <Grid>
+                          <Border Width="76" Height="102" Background="#FFFFFF" BorderBrush="#C5C6C8" BorderThickness="1" Padding="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <StackPanel>
+                              <Border Background="{Binding BadgeBrush}" CornerRadius="2" Padding="5,2" HorizontalAlignment="Left" Margin="0,0,0,8">
+                                <TextBlock Text="{Binding FormatBadge}" Foreground="#FFFFFF" FontSize="10" FontWeight="Bold" />
+                              </Border>
+                              <Rectangle Height="5" Fill="#D1D5DB" Margin="0,0,10,4" />
+                              <Rectangle Height="3" Fill="#E5E7EB" Margin="0,0,0,4" />
+                              <Rectangle Height="3" Fill="#E5E7EB" Margin="0,0,12,4" />
+                              <Rectangle Height="3" Fill="#E5E7EB" Margin="0,0,4,4" />
+                              <Rectangle Height="24" Fill="#F3F4F6" Stroke="#E5E7EB" StrokeThickness="1" Margin="0,4,0,0" />
+                            </StackPanel>
+                          </Border>
+
+                          <!-- Pin & Remove quick actions -->
+                          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="4">
+                            <Button Width="24" Height="24" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,3,0" ToolTip="Pin / Unpin" Tag="{Binding FilePath}" Click="LibraryTogglePin_Click">
+                              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="{Binding PinGlyph}" FontSize="11" />
+                            </Button>
+                            <Button Width="24" Height="24" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" ToolTip="Remove from Recent" Tag="{Binding FilePath}" Click="LibraryRemoveItem_Click">
+                              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE711;" FontSize="10" />
+                            </Button>
+                          </StackPanel>
+                        </Grid>
+                      </Border>
+
+                      <TextBlock Text="{Binding FileName}" FontSize="13" FontWeight="Bold" TextTrimming="CharacterEllipsis" ToolTip="{Binding FilePath}" />
+                      <DockPanel Margin="0,3,0,0">
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding MetaSummary}" FontSize="11.5" Foreground="{DynamicResource OnSurfaceMutedBrush}" />
+                        <TextBlock Text="{Binding FormattedDate}" FontSize="11.5" Foreground="{DynamicResource OnSurfaceMutedBrush}" />
+                      </DockPanel>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- List View -->
+            <ListView x:Name="LibraryListView"
+                      Visibility="Collapsed"
+                      Background="{DynamicResource SurfaceBrush}"
+                      BorderBrush="{DynamicResource BorderBrush}"
+                      BorderThickness="1"
+                      MouseDoubleClick="LibraryListView_MouseDoubleClick">
+              <ListView.View>
+                <GridView>
+                  <GridViewColumn Header="Type" Width="68" DisplayMemberBinding="{Binding FormatBadge}" />
+                  <GridViewColumn Header="File Name" Width="260" DisplayMemberBinding="{Binding FileName}" />
+                  <GridViewColumn Header="Size" Width="88" DisplayMemberBinding="{Binding FormattedSize}" />
+                  <GridViewColumn Header="Last Opened" Width="136" DisplayMemberBinding="{Binding FormattedDate}" />
+                  <GridViewColumn Header="Location" Width="380" DisplayMemberBinding="{Binding FilePath}" />
+                </GridView>
+              </ListView.View>
+            </ListView>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+
+      <!-- C. PERSISTENT HISTORY WORKSPACE -->
+      <Grid x:Name="HistoryWorkspace" Visibility="Collapsed" Background="{DynamicResource AppBgBrush}" Margin="24">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,8" Margin="0,0,0,14">
+          <DockPanel>
+            <TextBlock x:Name="HistoryStatsLabel" DockPanel.Dock="Right" Text="0 documents tracked" FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" VerticalAlignment="Bottom" />
+            <TextBlock Text="Document History" FontSize="20" FontWeight="SemiBold" />
+          </DockPanel>
+        </Border>
+
+        <TextBlock x:Name="HistoryEmptyText"
+                   Grid.Row="1"
+                   Visibility="Collapsed"
+                   Text="No history entries yet. Documents you open are recorded offline in SQLite and persist across restarts."
+                   FontSize="13"
+                   Foreground="{DynamicResource OnSurfaceMutedBrush}"
+                   Margin="0,12" />
+
+        <ListView x:Name="HistoryListView"
+                  Grid.Row="1"
+                  Background="{DynamicResource SurfaceBrush}"
+                  BorderBrush="{DynamicResource BorderBrush}"
+                  BorderThickness="1"
+                  MouseDoubleClick="HistoryListView_MouseDoubleClick">
+          <ListView.View>
+            <GridView>
+              <GridViewColumn Header="Type" Width="64" DisplayMemberBinding="{Binding FormatBadge}" />
+              <GridViewColumn Header="Document Name" Width="230" DisplayMemberBinding="{Binding FileName}" />
+              <GridViewColumn Header="Last Opened" Width="145" DisplayMemberBinding="{Binding FormattedLastOpenedExact}" />
+              <GridViewColumn Header="Opens" Width="64" DisplayMemberBinding="{Binding OpenCount}" />
+              <GridViewColumn Header="Last Position" Width="105" DisplayMemberBinding="{Binding LastPositionLabel}" />
+              <GridViewColumn Header="Size" Width="80" DisplayMemberBinding="{Binding FormattedSize}" />
+              <GridViewColumn Header="Location" Width="340" DisplayMemberBinding="{Binding FilePath}" />
+              <GridViewColumn Header="Actions" Width="130">
+                <GridViewColumn.CellTemplate>
+                  <DataTemplate>
+                    <StackPanel Orientation="Horizontal">
+                      <Button Content="Open" Padding="6,2" FontSize="11" Margin="0,0,4,0" Tag="{Binding FilePath}" Click="HistoryOpenEntry_Click" />
+                      <Button Content="Remove" Padding="6,2" FontSize="11" Tag="{Binding FilePath}" Click="HistoryRemoveEntry_Click" />
+                    </StackPanel>
+                  </DataTemplate>
+                </GridViewColumn.CellTemplate>
+              </GridViewColumn>
+            </GridView>
+          </ListView.View>
+        </ListView>
+      </Grid>
+
+      <!-- D. SETTINGS WORKSPACE (matches Stitch settings/code.html) -->
+      <Grid x:Name="SettingsWorkspace" Visibility="Collapsed">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="224" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Left Settings Category Sidebar -->
+        <Border Grid.Column="0"
+                Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="0,0,1,0"
+                Padding="8">
+          <StackPanel>
+            <Button x:Name="SetTabGeneralBtn" Margin="0,0,0,3" Padding="8,6" BorderThickness="0" HorizontalContentAlignment="Left" Tag="General" Click="SettingsTab_Click" Cursor="Hand">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE713;" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <TextBlock Text="General" FontSize="12.5" FontWeight="SemiBold" />
+              </StackPanel>
+            </Button>
+            <Button x:Name="SetTabAppearanceBtn" Margin="0,0,0,3" Padding="8,6" BorderThickness="0" HorizontalContentAlignment="Left" Tag="Appearance" Click="SettingsTab_Click" Cursor="Hand">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE790;" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <TextBlock Text="Appearance" FontSize="12.5" />
+              </StackPanel>
+            </Button>
+            <Button x:Name="SetTabReadingBtn" Margin="0,0,0,3" Padding="8,6" BorderThickness="0" HorizontalContentAlignment="Left" Tag="Reading" Click="SettingsTab_Click" Cursor="Hand">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8F1;" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <TextBlock Text="Reading" FontSize="12.5" />
+              </StackPanel>
+            </Button>
+            <Button x:Name="SetTabShortcutsBtn" Margin="0,0,0,3" Padding="8,6" BorderThickness="0" HorizontalContentAlignment="Left" Tag="Shortcuts" Click="SettingsTab_Click" Cursor="Hand">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE765;" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <TextBlock Text="Shortcuts" FontSize="12.5" />
+              </StackPanel>
+            </Button>
+            <Button x:Name="SetTabPerformanceBtn" Margin="0,0,0,3" Padding="8,6" BorderThickness="0" HorizontalContentAlignment="Left" Tag="Performance" Click="SettingsTab_Click" Cursor="Hand">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE945;" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <TextBlock Text="Performance" FontSize="12.5" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </Border>
+
+        <!-- Right Settings Panels -->
+        <ScrollViewer Grid.Column="1" Background="{DynamicResource AppBgBrush}" VerticalScrollBarVisibility="Auto" Padding="24">
+          <StackPanel MaxWidth="680" HorizontalAlignment="Center" Width="680">
+            <!-- Panel: General -->
+            <StackPanel x:Name="SetPanelGeneral" Visibility="Visible">
+              <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,8" Margin="0,0,0,16">
+                <StackPanel>
+                  <TextBlock Text="General" FontSize="20" FontWeight="SemiBold" />
+                  <TextBlock Text="Startup behavior, file associations, and annotation defaults." FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" Margin="0,2,0,0" />
+                </StackPanel>
+              </Border>
+
+              <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Margin="0,0,0,16">
+                <StackPanel>
+                  <Grid Margin="14,12">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,12,0">
+                      <TextBlock Text="Default document application" FontSize="13" FontWeight="Bold" />
+                      <TextBlock x:Name="FileAssocStatusText" Text="Register ClearOffice Viewer in Windows Open With for supported files." FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                      <Button Style="{StaticResource ToolbarOutlineButtonStyle}" Content="Register" Margin="0,0,6,0" Click="RegisterAssociations_Click" />
+                      <Button Style="{StaticResource ToolbarOutlineButtonStyle}" Content="Unregister" Margin="0,0,6,0" Click="UnregisterAssociations_Click" />
+                      <Button Style="{StaticResource ToolbarOutlineButtonStyle}" Content="Default Apps" Click="OpenWindowsDefaultApps_Click" />
+                    </StackPanel>
+                  </Grid>
+
+                  <Border Height="1" Background="{DynamicResource BorderBrush}" />
+
+                  <Grid Margin="14,12">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="Remember last opened document" FontSize="13" FontWeight="Bold" />
+                      <TextBlock Text="Reopen previously active documents when ClearOffice Viewer starts." FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" />
+                    </StackPanel>
+                    <CheckBox x:Name="SetRememberDocSwitch" Grid.Column="1" Style="{StaticResource StitchSwitchStyle}" VerticalAlignment="Center" Checked="SettingsSwitch_Changed" Unchecked="SettingsSwitch_Changed" />
+                  </Grid>
+
+                  <Border Height="1" Background="{DynamicResource BorderBrush}" />
+
+                  <Grid Margin="14,12">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="Remember last viewed page" FontSize="13" FontWeight="Bold" />
+                      <TextBlock Text="Resume from your last page or slide when reopening a document from History or startup." FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" />
+                    </StackPanel>
+                    <CheckBox x:Name="SetRememberPageSwitch" Grid.Column="1" Style="{StaticResource StitchSwitchStyle}" VerticalAlignment="Center" Checked="SettingsSwitch_Changed" Unchecked="SettingsSwitch_Changed" />
+                  </Grid>
+
+                  <Border Height="1" Background="{DynamicResource BorderBrush}" />
+
+                  <Grid Margin="14,12">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="Default author name" FontSize="13" FontWeight="Bold" />
+                      <TextBlock Text="Attached to new highlights, comments, and sticky notes." FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" />
+                    </StackPanel>
+                    <TextBox x:Name="SetAuthorTextBox" Grid.Column="1" Style="{StaticResource StitchTextBoxStyle}" Width="190" Height="28" TextChanged="SetAuthorTextBox_TextChanged" />
+                  </Grid>
+
+                  <Border Height="1" Background="{DynamicResource BorderBrush}" />
+
+                  <Grid Margin="14,12">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="Confirm before closing unsaved edits" FontSize="13" FontWeight="Bold" />
+                      <TextBlock Text="Prompt to save modified PDFs when closing a tab or window." FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" />
+                    </StackPanel>
+                    <CheckBox x:Name="SetConfirmCloseSwitch" Grid.Column="1" Style="{StaticResource StitchSwitchStyle}" VerticalAlignment="Center" Checked="SettingsSwitch_Changed" Unchecked="SettingsSwitch_Changed" />
+                  </Grid>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+
+            <!-- Panel: Appearance -->
+            <StackPanel x:Name="SetPanelAppearance" Visibility="Collapsed">
+              <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,8" Margin="0,0,0,16">
+                <StackPanel>
+                  <TextBlock Text="Appearance" FontSize="20" FontWeight="SemiBold" />
+                  <TextBlock Text="Theme polarity and status bar visibility." FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" Margin="0,2,0,0" />
+                </StackPanel>
+              </Border>
+
+              <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4">
+                <StackPanel>
+                  <Grid Margin="14,12">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="200" /></Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="Application Theme" FontSize="13" FontWeight="Bold" />
+                      <TextBlock Text="Switch between Light, Dark, or Windows System theme." FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" />
+                    </StackPanel>
+                    <ComboBox x:Name="SetThemeCombo" Grid.Column="1" Height="28" FontSize="12" SelectionChanged="SetThemeCombo_SelectionChanged">
+                      <ComboBoxItem Content="Light (#F3F4F6)" Tag="Light" />
+                      <ComboBoxItem Content="Dark (#202124)" Tag="Dark" />
+                      <ComboBoxItem Content="Follow Windows System" Tag="System" />
+                    </ComboBox>
+                  </Grid>
+
+                  <Border Height="1" Background="{DynamicResource BorderBrush}" />
+
+                  <Grid Margin="14,12">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="Show bottom status bar" FontSize="13" FontWeight="Bold" />
+                      <TextBlock Text="Display document readiness, page count, layout, and zoom percentage." FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" />
+                    </StackPanel>
+                    <CheckBox x:Name="SetStatusBarSwitch" Grid.Column="1" Style="{StaticResource StitchSwitchStyle}" VerticalAlignment="Center" Checked="SettingsSwitch_Changed" Unchecked="SettingsSwitch_Changed" />
+                  </Grid>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+
+            <!-- Panel: Reading -->
+            <StackPanel x:Name="SetPanelReading" Visibility="Collapsed">
+              <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,8" Margin="0,0,0,16">
+                <StackPanel>
+                  <TextBlock Text="Reading" FontSize="20" FontWeight="SemiBold" />
+                  <TextBlock Text="Default page layout, zoom, and document opening behavior." FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" Margin="0,2,0,0" />
+                </StackPanel>
+              </Border>
+
+              <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4">
+                <StackPanel>
+                  <Grid Margin="14,12">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="200" /></Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="Default Page Layout" FontSize="13" FontWeight="Bold" />
+                      <TextBlock Text="Applied when opening PDF documents." FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" />
+                    </StackPanel>
+                    <ComboBox x:Name="SetLayoutCombo" Grid.Column="1" Height="28" FontSize="12" SelectionChanged="SetLayoutCombo_SelectionChanged">
+                      <ComboBoxItem Content="Single Page" Tag="SinglePage" />
+                      <ComboBoxItem Content="Continuous Scrolling" Tag="Continuous" />
+                      <ComboBoxItem Content="Two-Page View" Tag="TwoPage" />
+                      <ComboBoxItem Content="Two-Page Continuous" Tag="TwoPageContinuous" />
+                    </ComboBox>
+                  </Grid>
+
+                  <Border Height="1" Background="{DynamicResource BorderBrush}" />
+
+                  <Grid Margin="14,12">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="200" /></Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="Default Zoom" FontSize="13" FontWeight="Bold" />
+                      <TextBlock Text="Initial zoom mode when opening any document." FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" />
+                    </StackPanel>
+                    <ComboBox x:Name="SetZoomCombo" Grid.Column="1" Height="28" FontSize="12" SelectionChanged="SetZoomCombo_SelectionChanged">
+                      <ComboBoxItem Content="Fit Width" Tag="FitWidth" />
+                      <ComboBoxItem Content="Fit Page" Tag="FitPage" />
+                      <ComboBoxItem Content="100% Actual Size" Tag="ActualSize" />
+                    </ComboBox>
+                  </Grid>
+
+                  <Border Height="1" Background="{DynamicResource BorderBrush}" />
+
+                  <Grid Margin="14,12">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="200" /></Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="Default Opening Behavior" FontSize="13" FontWeight="Bold" />
+                      <TextBlock Text="Choose whether opened files create a new tab or reuse the current tab." FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" />
+                    </StackPanel>
+                    <ComboBox x:Name="SetOpenBehaviorCombo" Grid.Column="1" Height="28" FontSize="12" SelectionChanged="SetOpenBehaviorCombo_SelectionChanged">
+                      <ComboBoxItem Content="Open in New Tab" Tag="NewTab" />
+                      <ComboBoxItem Content="Replace Active Tab" Tag="ReplaceActiveTab" />
+                    </ComboBox>
+                  </Grid>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+
+            <!-- Panel: Shortcuts -->
+            <StackPanel x:Name="SetPanelShortcuts" Visibility="Collapsed">
+              <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,8" Margin="0,0,0,16">
+                <StackPanel>
+                  <TextBlock Text="Keyboard Shortcuts" FontSize="20" FontWeight="SemiBold" />
+                  <TextBlock Text="Standard Windows desktop keyboard bindings for navigation and editing." FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" Margin="0,2,0,0" />
+                </StackPanel>
+              </Border>
+
+              <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4">
+                <StackPanel>
+                  <DockPanel Margin="14,10"><Border DockPanel.Dock="Right" Background="{DynamicResource AppBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="2" Padding="8,2"><TextBlock Text="Ctrl+O" FontFamily="Consolas" FontSize="11.5" /></Border><TextBlock Text="Open Document" FontSize="12.5" /></DockPanel>
+                  <Border Height="1" Background="{DynamicResource BorderBrush}" />
+                  <DockPanel Margin="14,10"><Border DockPanel.Dock="Right" Background="{DynamicResource AppBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="2" Padding="8,2"><TextBlock Text="Ctrl+S" FontFamily="Consolas" FontSize="11.5" /></Border><TextBlock Text="Save Edited PDF" FontSize="12.5" /></DockPanel>
+                  <Border Height="1" Background="{DynamicResource BorderBrush}" />
+                  <DockPanel Margin="14,10"><Border DockPanel.Dock="Right" Background="{DynamicResource AppBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="2" Padding="8,2"><TextBlock Text="Ctrl+P" FontFamily="Consolas" FontSize="11.5" /></Border><TextBlock Text="Print Document" FontSize="12.5" /></DockPanel>
+                  <Border Height="1" Background="{DynamicResource BorderBrush}" />
+                  <DockPanel Margin="14,10"><Border DockPanel.Dock="Right" Background="{DynamicResource AppBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="2" Padding="8,2"><TextBlock Text="Ctrl+F" FontFamily="Consolas" FontSize="11.5" /></Border><TextBlock Text="Search Document" FontSize="12.5" /></DockPanel>
+                  <Border Height="1" Background="{DynamicResource BorderBrush}" />
+                  <DockPanel Margin="14,10"><Border DockPanel.Dock="Right" Background="{DynamicResource AppBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="2" Padding="8,2"><TextBlock Text="Ctrl++ / Ctrl+-" FontFamily="Consolas" FontSize="11.5" /></Border><TextBlock Text="Zoom In / Zoom Out" FontSize="12.5" /></DockPanel>
+                  <Border Height="1" Background="{DynamicResource BorderBrush}" />
+                  <DockPanel Margin="14,10"><Border DockPanel.Dock="Right" Background="{DynamicResource AppBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="2" Padding="8,2"><TextBlock Text="Ctrl+0" FontFamily="Consolas" FontSize="11.5" /></Border><TextBlock Text="Fit Page" FontSize="12.5" /></DockPanel>
+                  <Border Height="1" Background="{DynamicResource BorderBrush}" />
+                  <DockPanel Margin="14,10"><Border DockPanel.Dock="Right" Background="{DynamicResource AppBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="2" Padding="8,2"><TextBlock Text="Ctrl+Tab / Ctrl+Shift+Tab" FontFamily="Consolas" FontSize="11.5" /></Border><TextBlock Text="Next / Previous Document Tab" FontSize="12.5" /></DockPanel>
+                  <Border Height="1" Background="{DynamicResource BorderBrush}" />
+                  <DockPanel Margin="14,10"><Border DockPanel.Dock="Right" Background="{DynamicResource AppBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="2" Padding="8,2"><TextBlock Text="F5 / F9 / Esc" FontFamily="Consolas" FontSize="11.5" /></Border><TextBlock Text="Presentation / Toggle Sidebar / Exit Fullscreen or Overlay" FontSize="12.5" /></DockPanel>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+
+            <!-- Panel: Performance -->
+            <StackPanel x:Name="SetPanelPerformance" Visibility="Collapsed">
+              <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,8" Margin="0,0,0,16">
+                <StackPanel>
+                  <TextBlock Text="Performance" FontSize="20" FontWeight="SemiBold" />
+                  <TextBlock Text="GPU rasterization, page caching, and diagnostics." FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" Margin="0,2,0,0" />
+                </StackPanel>
+              </Border>
+
+              <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4">
+                <StackPanel>
+                  <Grid Margin="14,12">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="Direct2D Hardware Acceleration" FontSize="13" FontWeight="Bold" />
+                      <TextBlock Text="Use hardware-accelerated WPF/Direct2D rendering for pages and slides." FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" />
+                    </StackPanel>
+                    <CheckBox x:Name="SetHardwareAccelSwitch" Grid.Column="1" Style="{StaticResource StitchSwitchStyle}" VerticalAlignment="Center" Checked="SettingsSwitch_Changed" Unchecked="SettingsSwitch_Changed" />
+                  </Grid>
+
+                  <Border Height="1" Background="{DynamicResource BorderBrush}" />
+
+                  <Grid Margin="14,12">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="160" /></Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="Page Pre-render Cache Limit" FontSize="13" FontWeight="Bold" />
+                      <TextBlock Text="Controls offscreen bitmap retention for fast scrolling." FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" />
+                    </StackPanel>
+                    <ComboBox x:Name="SetCacheLimitCombo" Grid.Column="1" Height="28" FontSize="12" SelectionChanged="SetCacheLimitCombo_SelectionChanged">
+                      <ComboBoxItem Content="256 MB" Tag="256" />
+                      <ComboBoxItem Content="512 MB" Tag="512" />
+                      <ComboBoxItem Content="1024 MB" Tag="1024" />
+                    </ComboBox>
+                  </Grid>
+
+                  <Border Height="1" Background="{DynamicResource BorderBrush}" />
+
+                  <Grid Margin="14,12">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="Application Diagnostics" FontSize="13" FontWeight="Bold" />
+                      <TextBlock Text="ClearOffice Viewer 2.0 · Offline-first desktop suite" FontSize="12" Foreground="{DynamicResource OnSurfaceMutedBrush}" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Style="{StaticResource ToolbarOutlineButtonStyle}" Content="Open Logs Folder" Click="OpenLogsFolder_Click" />
+                  </Grid>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+    </Grid>
+
+    <!-- 6. Bottom Status Bar (28px, matches Stitch footer) -->
+    <Border x:Name="StatusBarBorder"
+            Grid.Row="5"
+            Background="{DynamicResource ToolbarBrush}"
+            BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="0,1,0,0"
+            Padding="12,0">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+          <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="{DynamicResource SuccessBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+          <TextBlock x:Name="StatusLeftPrimaryText" Text="Ready" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <TextBlock Text="|" Foreground="{DynamicResource BorderBrush}" Margin="10,0" VerticalAlignment="Center" />
+          <TextBlock x:Name="StatusLeftSecondaryText" Text="" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource OnSurfaceMutedBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
 
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-          <TextBlock x:Name="StatusRightPrimaryText"
-                     FontSize="11.5"
-                     Opacity="0.85"
-                     VerticalAlignment="Center" />
-          <TextBlock x:Name="StatusZoomSeparator"
-                     Text="   |   "
-                     FontSize="11.5"
-                     Opacity="0.45"
-                     Visibility="Collapsed"
-                     VerticalAlignment="Center" />
-          <TextBlock x:Name="StatusZoomText"
-                     FontSize="11.5"
-                     Opacity="0.85"
-                     Visibility="Collapsed"
-                     VerticalAlignment="Center" />
+          <TextBlock x:Name="StatusLayoutText" Text="" FontSize="11" Foreground="{DynamicResource OnSurfaceMutedBrush}" VerticalAlignment="Center" />
+          <TextBlock x:Name="StatusSep1" Text="|" Foreground="{DynamicResource BorderBrush}" Margin="10,0" Visibility="Collapsed" VerticalAlignment="Center" />
+          <TextBlock x:Name="StatusPageText" Text="" FontSize="11" VerticalAlignment="Center" />
+          <TextBlock x:Name="StatusSep2" Text="|" Foreground="{DynamicResource BorderBrush}" Margin="10,0" Visibility="Collapsed" VerticalAlignment="Center" />
+          <TextBlock x:Name="StatusZoomText" Text="" FontSize="11" VerticalAlignment="Center" />
         </StackPanel>
       </Grid>
     </Border>

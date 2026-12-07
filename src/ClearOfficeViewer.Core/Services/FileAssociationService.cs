@@ -21,6 +21,15 @@ public static class FileAssociationService
         new(".docx", "ClearOfficeViewer.Docx", "ClearOffice Word Document"),
         new(".ppt",  "ClearOfficeViewer.Ppt",  "ClearOffice PowerPoint 97-2003 Presentation"),
         new(".pptx", "ClearOfficeViewer.Pptx", "ClearOffice PowerPoint Presentation"),
+        new(".xls",  "ClearOfficeViewer.Xls",  "ClearOffice Excel 97-2003 Workbook"),
+        new(".xlsx", "ClearOfficeViewer.Xlsx", "ClearOffice Excel Workbook"),
+        new(".csv",  "ClearOfficeViewer.Csv",  "ClearOffice CSV Spreadsheet"),
+        new(".png",  "ClearOfficeViewer.Png",  "ClearOffice PNG Image"),
+        new(".jpg",  "ClearOfficeViewer.Jpg",  "ClearOffice JPEG Image"),
+        new(".jpeg", "ClearOfficeViewer.Jpeg", "ClearOffice JPEG Image"),
+        new(".webp", "ClearOfficeViewer.Webp", "ClearOffice WebP Image"),
+        new(".bmp",  "ClearOfficeViewer.Bmp",  "ClearOffice Bitmap Image"),
+        new(".gif",  "ClearOfficeViewer.Gif",  "ClearOffice GIF Image"),
         new(".html", "ClearOfficeViewer.Html", "ClearOffice HTML Web Document"),
         new(".htm",  "ClearOfficeViewer.Htm",  "ClearOffice HTML Web Document")
     ];

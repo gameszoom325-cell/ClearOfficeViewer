@@ -16,6 +16,7 @@
     <ProjectReference Include="..\..\src\ClearOfficeViewer.PdfEngine\ClearOfficeViewer.PdfEngine.csproj" />
     <ProjectReference Include="..\..\src\ClearOfficeViewer.DocumentEngine\ClearOfficeViewer.DocumentEngine.csproj" />
     <ProjectReference Include="..\..\src\ClearOfficeViewer.PresentationEngine\ClearOfficeViewer.PresentationEngine.csproj" />
+    <ProjectReference Include="..\..\src\ClearOfficeViewer.SpreadsheetEngine\ClearOfficeViewer.SpreadsheetEngine.csproj" />
     <ProjectReference Include="..\..\src\ClearOfficeViewer.UI\ClearOfficeViewer.UI.csproj" />
   </ItemGroup>
   <ItemGroup>

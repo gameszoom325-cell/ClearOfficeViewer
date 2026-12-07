@@ -11,6 +11,9 @@ TestResults/
 *.cache
 *.log
 *.tmp
+*.db
+*.db-wal
+*.db-shm
 installer/Output/
 !assets/screenshots/*.png
 !assets/icon/*.ico
