@@ -15,6 +15,14 @@ TestResults/
 *.db-wal
 *.db-shm
 installer/Output/
+android/.gradle/
+android/.idea/
+android/local.properties
+android/**/build/
+*.apk
+*.aab
+*.jks
+*.keystore
 !assets/screenshots/*.png
 !assets/icon/*.ico
 !assets/icon/*.png

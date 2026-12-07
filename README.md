@@ -50,8 +50,9 @@ Built with C#, .NET 9, WPF, `Windows.Data.Pdf`, `UglyToad.PdfPig`, `PDFsharp-WPF
 
 ---
 
-## Installation (Windows 10 / 11 x64)
+## Installation
 
+### Windows 10 / 11 x64
 1. Download the latest release from [**GitHub Releases**](https://github.com/gameszoom325-cell/ClearOfficeViewer/releases):
    - **`ClearOfficeViewer-Setup.exe`**: Self-contained Windows installer (no .NET runtime download required) with Start Menu shortcut, optional Desktop shortcut, Windows **Open With** file associations, and standard Windows uninstaller.
    - **`ClearOfficeViewer-Portable.exe`**: Self-contained single-file executable requiring no installation.
@@ -60,11 +61,18 @@ Built with C#, .NET 9, WPF, `Windows.Data.Pdf`, `UglyToad.PdfPig`, `PDFsharp-WPF
    ClearOfficeViewer.exe "C:\path\to\document.pdf"
    ```
 
+### Android (APK — Android 8.0+ / API 26+)
+1. Download **`ClearOfficeViewer-Android.apk`** from [**GitHub Releases**](https://github.com/gameszoom325-cell/ClearOfficeViewer/releases) and install on your Android phone.
+2. Features mobile-native Jetpack Compose UI (`android/`):
+   - **Home Library, Recent Documents, File Browser, History (SQLite), & Settings** with Light, Dark, and System themes.
+   - **PDF Reader, Annotations & Text Editing**: Continuous/single-page views, pinch-to-zoom, thumbnails, TOC, search, sticky notes, highlights/underlines/strikes/shapes/freehand draw, and in-place PDF text replacement (`PdfRenderer` + `PdfBox-Android`).
+   - **Office & Media Viewers**: Word (`.doc`/`.docx`), PowerPoint (`.ppt`/`.pptx`) with full-screen present mode, Excel/Spreadsheets (`.xls`/`.xlsx`/`.csv`) with multi-sheet tabs and formula bar, and Images (`.png`/`.jpg`/`.webp`/`.bmp`/`.gif`).
+
 ---
 
 ## Building from Source
 
-### Prerequisites
+### Windows Prerequisites & Build
 - Windows 10 (build 19041+) or Windows 11 (x64)
 - [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) (`9.0.300+`)
 - [Inno Setup 6](https://jrsoftware.org/isinfo.php) (required only for building `ClearOfficeViewer-Setup.exe`)
@@ -89,6 +97,15 @@ Outputs are written to `installer\Output\`:
 - `ClearOfficeViewer-Setup.exe`
 - `ClearOfficeViewer-Portable.exe`
 - `SHA256SUMS.txt`
+
+### Android Prerequisites & Build
+- JDK 17+ and Android SDK (API 35, `minSdk = 26`)
+
+```powershell
+cd android
+.\gradlew.bat assembleRelease
+```
+The release APK is written to `android\app\build\outputs\apk\release\app-release.apk`.
 
 ---
 
