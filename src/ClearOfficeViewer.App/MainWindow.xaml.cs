@@ -157,7 +157,7 @@ public partial class MainWindow : Window
         if (kind == SupportedFileKind.Unknown)
         {
             MessageBox.Show(
-                $"Unsupported file format: {Path.GetExtension(fullPath)}\n\nSupported formats: PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, CSV, PNG, JPG, WEBP, BMP, GIF, HTML.",
+                $"Unsupported file format: {Path.GetExtension(fullPath)}\n\nSupported formats: PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, CSV, XML, PNG, JPG, WEBP, BMP, GIF, HTML.",
                 "Unsupported Format",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
@@ -231,6 +231,13 @@ public partial class MainWindow : Window
                     pendingViewer = sheetCtrl;
                     await sheetCtrl.LoadAsync(fullPath, _settings.Current.DefaultZoom, ct);
                     if (resumePage > 1) sheetCtrl.GoToPage(resumePage);
+                    break;
+                }
+                case SupportedFileKind.Xml:
+                {
+                    var xmlCtrl = new XmlViewerControl();
+                    pendingViewer = xmlCtrl;
+                    await xmlCtrl.LoadAsync(fullPath, _settings.Current.DefaultZoom, ct);
                     break;
                 }
                 case SupportedFileKind.Image:
@@ -1356,7 +1363,25 @@ public partial class MainWindow : Window
     private void ZoomOut_Click(object sender, RoutedEventArgs e) => ActiveViewer?.ZoomOut();
     private void FitWidth_Click(object sender, RoutedEventArgs e) => ActiveViewer?.FitWidth();
     private void FitPage_Click(object sender, RoutedEventArgs e) => ActiveViewer?.FitPage();
+    private void ResetZoom_Click(object sender, RoutedEventArgs e) => ResetActiveZoom();
     private void RotateClockwise_Click(object sender, RoutedEventArgs e) => ActiveViewer?.RotateClockwise();
+
+    private void ResetActiveZoom()
+    {
+        if (ActiveViewer == null) return;
+        switch (_settings.Current.DefaultZoom)
+        {
+            case DefaultZoomBehavior.ActualSize:
+                ActiveViewer.SetZoomPercent(100);
+                break;
+            case DefaultZoomBehavior.FitPage:
+                ActiveViewer.FitPage();
+                break;
+            default:
+                ActiveViewer.FitWidth();
+                break;
+        }
+    }
     private void PresentToolbar_Click(object sender, RoutedEventArgs e) => ActiveViewer?.StartPresentation();
 
     private void ZoomDropdownBtn_Click(object sender, RoutedEventArgs e) => OpenButtonContextMenu(ZoomDropdownBtn);
@@ -2031,7 +2056,16 @@ public partial class MainWindow : Window
                 case Key.NumPad0:
                     if (!isEditingText)
                     {
-                        ActiveViewer?.FitPage();
+                        if (shift) ResetActiveZoom();
+                        else ActiveViewer?.FitPage();
+                        e.Handled = true;
+                    }
+                    return;
+                case Key.D1:
+                case Key.NumPad1:
+                    if (!isEditingText)
+                    {
+                        ActiveViewer?.SetZoomPercent(100);
                         e.Handled = true;
                     }
                     return;
@@ -2182,6 +2216,7 @@ public partial class MainWindow : Window
                 "DOC" or "DOCX" => Color.FromRgb(0x1D, 0x4E, 0xD8),
                 "PPT" or "PPTX" => Color.FromRgb(0xC2, 0x41, 0x0C),
                 "XLS" or "XLSX" or "CSV" => Color.FromRgb(0x15, 0x80, 0x3D),
+                "XML" => Color.FromRgb(0x0E, 0x74, 0x90),
                 "IMG" => Color.FromRgb(0x7E, 0x22, 0xCE),
                 _ => Color.FromRgb(0x35, 0x6A, 0xC3)
             };

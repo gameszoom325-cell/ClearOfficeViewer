@@ -275,14 +275,16 @@
                 <ContextMenu Placement="Bottom">
                   <MenuItem Header="50%" Click="ZoomPreset_Click" Tag="50" />
                   <MenuItem Header="75%" Click="ZoomPreset_Click" Tag="75" />
-                  <MenuItem Header="100%" Click="ZoomPreset_Click" Tag="100" />
-                  <MenuItem Header="115%" Click="ZoomPreset_Click" Tag="115" />
+                  <MenuItem Header="100% (Actual Size)" InputGestureText="Ctrl+1" Click="ZoomPreset_Click" Tag="100" />
                   <MenuItem Header="125%" Click="ZoomPreset_Click" Tag="125" />
                   <MenuItem Header="150%" Click="ZoomPreset_Click" Tag="150" />
                   <MenuItem Header="200%" Click="ZoomPreset_Click" Tag="200" />
+                  <MenuItem Header="300%" Click="ZoomPreset_Click" Tag="300" />
+                  <MenuItem Header="400%" Click="ZoomPreset_Click" Tag="400" />
                   <Separator />
                   <MenuItem Header="Fit Width" Click="FitWidth_Click" />
-                  <MenuItem Header="Fit Page" Click="FitPage_Click" />
+                  <MenuItem Header="Fit Page" InputGestureText="Ctrl+0" Click="FitPage_Click" />
+                  <MenuItem Header="Reset Zoom" Click="ResetZoom_Click" />
                 </ContextMenu>
               </Button.ContextMenu>
             </Button>

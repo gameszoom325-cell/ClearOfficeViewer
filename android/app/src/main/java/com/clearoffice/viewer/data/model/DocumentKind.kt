@@ -7,6 +7,7 @@ enum class DocumentKind(val shortLabel: String, val filterLabel: String) {
     WORD("DOCX", "Word"),
     POWERPOINT("PPTX", "PowerPoint"),
     EXCEL("XLSX", "Excel"),
+    XML("XML", "XML"),
     IMAGE("IMG", "Images"),
     HTML("HTML", "HTML"),
     UNKNOWN("FILE", "Other");
@@ -17,6 +18,7 @@ enum class DocumentKind(val shortLabel: String, val filterLabel: String) {
             "doc", "docx",
             "ppt", "pptx",
             "xls", "xlsx", "csv",
+            "xml",
             "png", "jpg", "jpeg", "webp", "bmp", "gif",
             "htm", "html"
         )
@@ -30,6 +32,7 @@ enum class DocumentKind(val shortLabel: String, val filterLabel: String) {
                 "doc", "docx" -> WORD
                 "ppt", "pptx" -> POWERPOINT
                 "xls", "xlsx", "csv" -> EXCEL
+                "xml" -> XML
                 "png", "jpg", "jpeg", "webp", "bmp", "gif" -> IMAGE
                 "htm", "html" -> HTML
                 else -> fromMimeType(mimeType)
@@ -43,6 +46,7 @@ enum class DocumentKind(val shortLabel: String, val filterLabel: String) {
                 m.contains("wordprocessingml") || m == "application/msword" -> WORD
                 m.contains("presentationml") || m == "application/vnd.ms-powerpoint" -> POWERPOINT
                 m.contains("spreadsheetml") || m == "application/vnd.ms-excel" || m.contains("csv") -> EXCEL
+                m == "application/xml" || m == "text/xml" || m.endsWith("+xml") -> XML
                 m.startsWith("image/") -> IMAGE
                 m.contains("html") -> HTML
                 else -> UNKNOWN

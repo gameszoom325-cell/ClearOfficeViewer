@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,11 +23,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.RotateRight
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.FitScreen
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -54,6 +57,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.clearoffice.viewer.data.model.DeviceFileItem
@@ -96,6 +100,9 @@ fun ImageViewerScreen(
     var fullscreen by remember { mutableStateOf(false) }
     var showInfoDialog by remember { mutableStateOf(false) }
     var menuExpanded by remember { mutableStateOf(false) }
+    var showZoomMenu by remember { mutableStateOf(false) }
+    var canvasWidthPx by remember { mutableFloatStateOf(1080f) }
+    var canvasHeightPx by remember { mutableFloatStateOf(1600f) }
 
     val currentIndex = remember(siblingImages, doc.displayName, doc.documentKey) {
         val idx = siblingImages.indexOfFirst {
@@ -178,20 +185,27 @@ fun ImageViewerScreen(
         }
 
         // Full-Width Image Preview Canvas
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
                 .padding(if (fullscreen) 0.dp else 8.dp)
-                .pointerInput(Unit) {
+                .pointerInput(loadedImage) {
                     detectTapGestures(
-                        onDoubleTap = {
-                            if (zoomScale > 1.1f) {
+                        onDoubleTap = { tapOffset ->
+                            if (zoomScale > 1.15f) {
                                 zoomScale = 1.0f
                                 panOffset = Offset.Zero
                                 fitMode = true
                             } else {
-                                zoomScale = 2.0f
+                                val nextZoom = 2.5f
+                                val cx = size.width * 0.5f
+                                val cy = size.height * 0.5f
+                                zoomScale = nextZoom
+                                panOffset = Offset(
+                                    x = (cx - tapOffset.x) * (nextZoom - 1f),
+                                    y = (cy - tapOffset.y) * (nextZoom - 1f)
+                                )
                                 fitMode = false
                             }
                         },
@@ -200,13 +214,18 @@ fun ImageViewerScreen(
                         }
                     )
                 }
-                .pointerInput(Unit) {
+                .pointerInput(loadedImage) {
                     detectTransformGestures { _, pan, zoom, _ ->
-                        val nextScale = (zoomScale * zoom).coerceIn(0.5f, 5.0f)
+                        val nextScale = (zoomScale * zoom).coerceIn(0.5f, 6.0f)
                         zoomScale = nextScale
-                        fitMode = nextScale <= 1.02f
+                        fitMode = kotlin.math.abs(nextScale - 1.0f) <= 0.03f
                         if (nextScale > 1.02f) {
-                            panOffset += pan
+                            val maxPanX = size.width * (nextScale - 1f) * 0.55f
+                            val maxPanY = size.height * (nextScale - 1f) * 0.55f
+                            panOffset = Offset(
+                                x = (panOffset.x + pan.x).coerceIn(-maxPanX, maxPanX),
+                                y = (panOffset.y + pan.y).coerceIn(-maxPanY, maxPanY)
+                            )
                         } else {
                             panOffset = Offset.Zero
                         }
@@ -214,6 +233,8 @@ fun ImageViewerScreen(
                 },
             contentAlignment = Alignment.Center
         ) {
+            canvasWidthPx = constraints.maxWidth.toFloat().coerceAtLeast(1f)
+            canvasHeightPx = constraints.maxHeight.toFloat().coerceAtLeast(1f)
             when {
                 loadError != null -> Text(loadError.orEmpty(), style = t.bodyMd, color = ClearOffice.colors.error)
                 loadedImage == null -> CircularProgressIndicator(color = accentDark)
@@ -274,12 +295,82 @@ fun ImageViewerScreen(
                             }
                         }
 
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             IconButton(
                                 onClick = { rotationDeg = (rotationDeg + 90f) % 360f },
-                                modifier = Modifier.size(36.dp)
+                                modifier = Modifier.size(34.dp)
                             ) {
-                                Icon(Icons.AutoMirrored.Outlined.RotateRight, "Rotate 90 degrees", tint = onSurfaceDark, modifier = Modifier.size(20.dp))
+                                Icon(Icons.AutoMirrored.Outlined.RotateRight, "Rotate 90 degrees", tint = onSurfaceDark, modifier = Modifier.size(19.dp))
+                            }
+                            IconButton(
+                                onClick = {
+                                    zoomScale = (zoomScale / 1.25f).coerceIn(0.5f, 6.0f)
+                                    fitMode = kotlin.math.abs(zoomScale - 1f) <= 0.03f
+                                    if (zoomScale <= 1.02f) panOffset = Offset.Zero
+                                },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(Icons.Outlined.Remove, "Zoom out", tint = onSurfaceDark, modifier = Modifier.size(18.dp))
+                            }
+                            Box {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(surfaceSecDark)
+                                        .border(1.dp, borderDark, RoundedCornerShape(8.dp))
+                                        .clickable { showZoomMenu = true }
+                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                ) {
+                                    Text("${(zoomScale * 100).roundToInt()}%", style = t.monoSm, color = onSurfaceDark)
+                                }
+                                DropdownMenu(expanded = showZoomMenu, onDismissRequest = { showZoomMenu = false }) {
+                                    DropdownMenuItem(
+                                        text = { Text("Fit screen (Reset)") },
+                                        onClick = {
+                                            showZoomMenu = false
+                                            zoomScale = 1.0f
+                                            panOffset = Offset.Zero
+                                            fitMode = true
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Actual pixels (1:1)") },
+                                        onClick = {
+                                            showZoomMenu = false
+                                            val img = loadedImage
+                                            if (img != null && img.widthPx > 0 && img.heightPx > 0) {
+                                                val fitScale = minOf(canvasWidthPx / img.widthPx, canvasHeightPx / img.heightPx).coerceAtLeast(0.01f)
+                                                zoomScale = (1f / fitScale).coerceIn(0.5f, 6.0f)
+                                                panOffset = Offset.Zero
+                                                fitMode = false
+                                            }
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Detail zoom (400%)") },
+                                        onClick = {
+                                            showZoomMenu = false
+                                            zoomScale = 4.0f
+                                            fitMode = false
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Full screen") },
+                                        onClick = {
+                                            showZoomMenu = false
+                                            fullscreen = true
+                                        }
+                                    )
+                                }
+                            }
+                            IconButton(
+                                onClick = {
+                                    zoomScale = (zoomScale * 1.25f).coerceIn(0.5f, 6.0f)
+                                    fitMode = false
+                                },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(Icons.Outlined.Add, "Zoom in", tint = onSurfaceDark, modifier = Modifier.size(18.dp))
                             }
                             IconButton(
                                 onClick = {
@@ -288,7 +379,7 @@ fun ImageViewerScreen(
                                     fitMode = true
                                 },
                                 modifier = Modifier
-                                    .size(36.dp)
+                                    .size(34.dp)
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(if (fitMode) accentContainerDark else surfaceSecDark)
                             ) {
@@ -296,15 +387,9 @@ fun ImageViewerScreen(
                                     Icons.Outlined.FitScreen,
                                     "Fit to screen",
                                     tint = if (fitMode) accentDark else secondaryDark,
-                                    modifier = Modifier.size(20.dp)
+                                    modifier = Modifier.size(19.dp)
                                 )
                             }
-                            Text(
-                                text = "${(zoomScale * 100).roundToInt()}%",
-                                style = t.monoSm,
-                                color = onSurfaceDark,
-                                modifier = Modifier.clickable { fullscreen = true }
-                            )
                         }
                     }
                 }

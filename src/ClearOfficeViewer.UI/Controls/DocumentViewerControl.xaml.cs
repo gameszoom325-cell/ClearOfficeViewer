@@ -17,6 +17,8 @@ public partial class DocumentViewerControl : UserControl, IViewerControl
     private int _currentPage = 1;
     private readonly List<TextRange> _searchHits = [];
     private int _activeHitIndex = -1;
+    private bool _isPanning;
+    private Point _panLastPos;
     private bool _disposed;
 
     public event EventHandler? StatusChanged;
@@ -44,6 +46,9 @@ public partial class DocumentViewerControl : UserControl, IViewerControl
     {
         InitializeComponent();
         SizeChanged += OnControlSizeChanged;
+        OuterScrollViewer.PreviewMouseDown += OuterScrollViewer_PreviewMouseDown;
+        OuterScrollViewer.PreviewMouseMove += OuterScrollViewer_PreviewMouseMove;
+        OuterScrollViewer.PreviewMouseUp += OuterScrollViewer_PreviewMouseUp;
     }
 
     private void OnControlSizeChanged(object sender, SizeChangedEventArgs e)
@@ -110,14 +115,14 @@ public partial class DocumentViewerControl : UserControl, IViewerControl
         }
     }
 
-    public void ZoomIn() => SetZoomPercent(ZoomPercent + 15);
-    public void ZoomOut() => SetZoomPercent(ZoomPercent - 15);
+    public void ZoomIn() => SetZoomPercent(ZoomPercent * 1.15);
+    public void ZoomOut() => SetZoomPercent(ZoomPercent / 1.15);
 
     public void FitWidth()
     {
         if (_parsed == null) return;
         double avail = Math.Max(300, OuterScrollViewer.ActualWidth - 72);
-        double target = Math.Clamp((avail / Math.Max(1, _parsed.PageWidthDip)) * 100.0, 50, 150);
+        double target = Math.Clamp((avail / Math.Max(1, _parsed.PageWidthDip)) * 100.0, 50, 350);
         SetZoomPercent(target);
     }
 
@@ -130,12 +135,30 @@ public partial class DocumentViewerControl : UserControl, IViewerControl
         SetZoomPercent(scale * 100.0);
     }
 
-    public void SetZoomPercent(double percent)
+    public void SetZoomPercent(double percent) => SetZoomPercentAnchored(percent, null);
+
+    private void SetZoomPercentAnchored(double percent, Point? cursorInViewport)
     {
         double clamped = Math.Clamp(percent, 25, 350);
-        _zoom = clamped / 100.0;
+        double oldZoom = _zoom;
+        double newZoom = clamped / 100.0;
+        double scaleRatio = oldZoom > 0 ? newZoom / oldZoom : 1.0;
+
+        double relX = cursorInViewport?.X ?? OuterScrollViewer.ViewportWidth * 0.5;
+        double relY = cursorInViewport?.Y ?? OuterScrollViewer.ViewportHeight * 0.5;
+        double absX = OuterScrollViewer.HorizontalOffset + relX;
+        double absY = OuterScrollViewer.VerticalOffset + relY;
+
+        _zoom = newZoom;
         PaperScale.ScaleX = _zoom;
         PaperScale.ScaleY = _zoom;
+
+        OuterScrollViewer.UpdateLayout();
+        if (OuterScrollViewer.ScrollableWidth > 0)
+            OuterScrollViewer.ScrollToHorizontalOffset(Math.Clamp(absX * scaleRatio - relX, 0, OuterScrollViewer.ScrollableWidth));
+        if (OuterScrollViewer.ScrollableHeight > 0)
+            OuterScrollViewer.ScrollToVerticalOffset(Math.Clamp(absY * scaleRatio - relY, 0, OuterScrollViewer.ScrollableHeight));
+
         RaiseStatusChanged();
     }
 
@@ -292,8 +315,42 @@ public partial class DocumentViewerControl : UserControl, IViewerControl
     {
         if ((Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
         {
-            if (e.Delta > 0) ZoomIn();
-            else ZoomOut();
+            Point cursorPos = e.GetPosition(OuterScrollViewer);
+            double factor = e.Delta > 0 ? 1.15 : (1.0 / 1.15);
+            SetZoomPercentAnchored(ZoomPercent * factor, cursorPos);
+            e.Handled = true;
+        }
+    }
+
+    private void OuterScrollViewer_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton == MouseButton.Middle)
+        {
+            _isPanning = true;
+            _panLastPos = e.GetPosition(OuterScrollViewer);
+            OuterScrollViewer.Cursor = Cursors.ScrollAll;
+            OuterScrollViewer.CaptureMouse();
+            e.Handled = true;
+        }
+    }
+
+    private void OuterScrollViewer_PreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_isPanning) return;
+        Point cur = e.GetPosition(OuterScrollViewer);
+        Vector delta = cur - _panLastPos;
+        _panLastPos = cur;
+        OuterScrollViewer.ScrollToHorizontalOffset(OuterScrollViewer.HorizontalOffset - delta.X);
+        OuterScrollViewer.ScrollToVerticalOffset(OuterScrollViewer.VerticalOffset - delta.Y);
+    }
+
+    private void OuterScrollViewer_PreviewMouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (_isPanning && e.ChangedButton == MouseButton.Middle)
+        {
+            _isPanning = false;
+            OuterScrollViewer.Cursor = null;
+            if (OuterScrollViewer.IsMouseCaptured) OuterScrollViewer.ReleaseMouseCapture();
             e.Handled = true;
         }
     }
@@ -409,6 +466,9 @@ public partial class DocumentViewerControl : UserControl, IViewerControl
         if (_disposed) return;
         _disposed = true;
         SizeChanged -= OnControlSizeChanged;
+        OuterScrollViewer.PreviewMouseDown -= OuterScrollViewer_PreviewMouseDown;
+        OuterScrollViewer.PreviewMouseMove -= OuterScrollViewer_PreviewMouseMove;
+        OuterScrollViewer.PreviewMouseUp -= OuterScrollViewer_PreviewMouseUp;
         _parsed = null;
         _searchHits.Clear();
         DocRichTextBox.Document = new FlowDocument();

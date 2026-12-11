@@ -60,6 +60,8 @@ public partial class PdfViewerControl : UserControl, IViewerControl
     private CancellationTokenSource? _renderCts;
     private bool _isRenderLoopRunning;
     private bool _renderDirty;
+    private bool _isPanning;
+    private Point _panLastMousePos;
     private bool _disposed;
 
     public event EventHandler? StatusChanged;
@@ -141,6 +143,9 @@ public partial class PdfViewerControl : UserControl, IViewerControl
     {
         InitializeComponent();
         SizeChanged += OnControlSizeChanged;
+        MainScrollViewer.PreviewMouseDown += MainScrollViewer_PreviewMouseDown;
+        MainScrollViewer.PreviewMouseMove += MainScrollViewer_PreviewMouseMove;
+        MainScrollViewer.PreviewMouseUp += MainScrollViewer_PreviewMouseUp;
     }
 
     private void OnControlSizeChanged(object sender, SizeChangedEventArgs e)
@@ -233,9 +238,27 @@ public partial class PdfViewerControl : UserControl, IViewerControl
             var image = new Image
             {
                 Stretch = Stretch.Fill,
-                SnapsToDevicePixels = true
+                SnapsToDevicePixels = true,
+                UseLayoutRounding = true
             };
-            RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
+            RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.Fant);
+
+            var tileImage = new Image
+            {
+                Stretch = Stretch.Fill,
+                SnapsToDevicePixels = true,
+                UseLayoutRounding = true,
+                IsHitTestVisible = false,
+                Visibility = Visibility.Collapsed
+            };
+            RenderOptions.SetBitmapScalingMode(tileImage, BitmapScalingMode.Fant);
+
+            var tileCanvas = new Canvas
+            {
+                IsHitTestVisible = false,
+                ClipToBounds = true
+            };
+            tileCanvas.Children.Add(tileImage);
 
             var overlayCanvas = new Canvas
             {
@@ -246,6 +269,7 @@ public partial class PdfViewerControl : UserControl, IViewerControl
 
             var grid = new Grid();
             grid.Children.Add(image);
+            grid.Children.Add(tileCanvas);
             grid.Children.Add(overlayCanvas);
 
             var border = new Border
@@ -258,7 +282,7 @@ public partial class PdfViewerControl : UserControl, IViewerControl
                 Child = grid
             };
 
-            var slot = new PageSlot(meta, border, image, overlayCanvas);
+            var slot = new PageSlot(meta, border, image, tileCanvas, tileImage, overlayCanvas);
             AttachInteractionHandlers(slot);
             _pageSlots.Add(slot);
         }
@@ -1373,10 +1397,15 @@ public partial class PdfViewerControl : UserControl, IViewerControl
             double h = baseH * _zoom;
             slot.Border.Width = w;
             slot.Border.Height = h;
+            slot.TileCanvas.Width = w;
+            slot.TileCanvas.Height = h;
+            slot.TileImage.Visibility = Visibility.Collapsed;
+            slot.TileImage.Source = null;
             slot.Overlay.Width = w;
             slot.Overlay.Height = h;
             slot.Image.LayoutTransform = _rotationDegrees == 0 ? Transform.Identity : new RotateTransform(_rotationDegrees);
             slot.RenderedZoom = -1;
+            slot.RenderedTileKey = null;
             RedrawOverlays(slot);
         }
 
@@ -1501,6 +1530,9 @@ public partial class PdfViewerControl : UserControl, IViewerControl
                 if (i < minKeep || i > maxKeep)
                 {
                     _pageSlots[i].Image.Source = null;
+                    _pageSlots[i].TileImage.Source = null;
+                    _pageSlots[i].TileImage.Visibility = Visibility.Collapsed;
+                    _pageSlots[i].RenderedTileKey = null;
                     _pageSlots[i].RenderedZoom = -1;
                 }
             }
@@ -1509,43 +1541,116 @@ public partial class PdfViewerControl : UserControl, IViewerControl
         double dpiScale = PresentationSource.FromVisual(this) != null
             ? VisualTreeHelper.GetDpi(this).DpiScaleX
             : 1.0;
+        double effectiveBaseDpi = Math.Max(1.5, dpiScale);
 
         foreach (int idx in visible)
         {
             if (ct.IsCancellationRequested || _session == null || _disposed) return;
             var slot = _pageSlots[idx];
-            if (Math.Abs(slot.RenderedZoom - _zoom) < 0.01 && slot.Image.Source != null)
-                continue;
+            bool baseReady = Math.Abs(slot.RenderedZoom - _zoom) < 0.01 && slot.Image.Source != null;
 
-            if (!_renderingPages.Add(idx))
-                continue;
-
-            try
+            if (!baseReady && _renderingPages.Add(idx))
             {
-                uint targetPx = (uint)Math.Clamp(Math.Round(slot.Meta.WidthDip * _zoom * dpiScale), 240, 2800);
-                var bmp = await _session.RenderPageAsync(idx, targetPx, ct);
-                if (!ct.IsCancellationRequested && !_disposed)
+                try
                 {
-                    slot.Image.Source = bmp;
-                    slot.RenderedZoom = _zoom;
+                    // Oversample small/normal zooms (effectiveBaseDpi >= 1.5x) so 100% text on 1080p/2K/4K is razor sharp
+                    uint targetPx = (uint)Math.Clamp(Math.Round(slot.Meta.WidthDip * _zoom * effectiveBaseDpi), 360, 3600);
+                    var bmp = await _session.RenderPageAsync(idx, targetPx, ct);
+                    if (!ct.IsCancellationRequested && !_disposed)
+                    {
+                        slot.Image.Source = bmp;
+                        slot.RenderedZoom = _zoom;
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
+                catch (ObjectDisposedException)
+                {
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Instance.Warn(nameof(PdfViewerControl), $"Render page {idx + 1} warning: {ex.Message}");
+                }
+                finally
+                {
+                    _renderingPages.Remove(idx);
                 }
             }
-            catch (OperationCanceledException)
+
+            // High-DPI Viewport Tile Rendering: if virtual zoomed width exceeds base cap (or unrotated high zoom >= 1.85x),
+            // render ONLY the visible cropped region directly from PDF vectors at exact screen resolution!
+            double desiredFullPx = slot.Meta.WidthDip * _zoom * dpiScale;
+            if ((_rotationDegrees % 360) == 0 && (desiredFullPx > 2600 || _zoom >= 1.9))
             {
-                break;
+                await RenderViewportTileForSlotAsync(slot, desiredFullPx, ct);
             }
-            catch (ObjectDisposedException)
+            else if (slot.TileImage.Visibility == Visibility.Visible)
             {
-                break;
+                slot.TileImage.Visibility = Visibility.Collapsed;
+                slot.TileImage.Source = null;
+                slot.RenderedTileKey = null;
             }
-            catch (Exception ex)
+        }
+    }
+
+    private async Task RenderViewportTileForSlotAsync(PageSlot slot, double desiredFullPx, CancellationToken ct)
+    {
+        if (_session == null || _disposed || MainScrollViewer.ActualWidth <= 1 || MainScrollViewer.ActualHeight <= 1)
+            return;
+
+        try
+        {
+            var topLeft = slot.Border.TranslatePoint(new Point(0, 0), MainScrollViewer);
+            double slotW = slot.Border.Width;
+            double slotH = slot.Border.Height;
+            if (slotW <= 1 || slotH <= 1) return;
+
+            double vpW = MainScrollViewer.ViewportWidth > 0 ? MainScrollViewer.ViewportWidth : MainScrollViewer.ActualWidth;
+            double vpH = MainScrollViewer.ViewportHeight > 0 ? MainScrollViewer.ViewportHeight : MainScrollViewer.ActualHeight;
+
+            double visLeft = Math.Max(0, -topLeft.X);
+            double visTop = Math.Max(0, -topLeft.Y);
+            double visRight = Math.Min(slotW, vpW - topLeft.X);
+            double visBottom = Math.Min(slotH, vpH - topLeft.Y);
+
+            if (visRight - visLeft < 24 || visBottom - visTop < 24)
             {
-                AppLogger.Instance.Warn(nameof(PdfViewerControl), $"Render page {idx + 1} warning: {ex.Message}");
+                slot.TileImage.Visibility = Visibility.Collapsed;
+                return;
             }
-            finally
+
+            double pad = 0.04;
+            double nl = Math.Clamp((visLeft / slotW) - pad, 0.0, 0.94);
+            double nt = Math.Clamp((visTop / slotH) - pad, 0.0, 0.94);
+            double nr = Math.Clamp((visRight / slotW) + pad, nl + 0.06, 1.0);
+            double nb = Math.Clamp((visBottom / slotH) + pad, nt + 0.06, 1.0);
+            var normRect = new Rect(nl, nt, nr - nl, nb - nt);
+
+            string tileKey = $"{_zoom:F2}_{nl:F2}_{nt:F2}_{nr:F2}_{nb:F2}";
+            if (string.Equals(slot.RenderedTileKey, tileKey, StringComparison.Ordinal) && slot.TileImage.Source != null)
+                return;
+
+            uint tileDestW = (uint)Math.Clamp(Math.Round(desiredFullPx * normRect.Width * 1.15), 256, 2400);
+            var tileBmp = await _session.RenderPageRegionAsync(slot.Meta.PageIndex, normRect, tileDestW, ct);
+            if (!ct.IsCancellationRequested && !_disposed)
             {
-                _renderingPages.Remove(idx);
+                slot.TileImage.Source = tileBmp;
+                slot.TileImage.Width = normRect.Width * slotW;
+                slot.TileImage.Height = normRect.Height * slotH;
+                Canvas.SetLeft(slot.TileImage, normRect.X * slotW);
+                Canvas.SetTop(slot.TileImage, normRect.Y * slotH);
+                slot.TileImage.Visibility = Visibility.Visible;
+                slot.RenderedTileKey = tileKey;
             }
+        }
+        catch (OperationCanceledException) { }
+        catch (ObjectDisposedException) { }
+        catch (Exception ex)
+        {
+            AppLogger.Instance.Warn(nameof(PdfViewerControl), $"Tile render warning: {ex.Message}");
         }
     }
 
@@ -1566,8 +1671,8 @@ public partial class PdfViewerControl : UserControl, IViewerControl
 
     private void DismissOcrBanner_Click(object sender, RoutedEventArgs e) => ScannedOcrBanner.Visibility = Visibility.Collapsed;
 
-    public void ZoomIn() => SetZoomPercent(ZoomPercent + 15);
-    public void ZoomOut() => SetZoomPercent(ZoomPercent - 15);
+    public void ZoomIn() => SetZoomPercent(ZoomPercent * 1.15);
+    public void ZoomOut() => SetZoomPercent(ZoomPercent / 1.15);
 
     public void FitWidth()
     {
@@ -1595,11 +1700,29 @@ public partial class PdfViewerControl : UserControl, IViewerControl
         SetZoomPercent(scale * 100.0);
     }
 
-    public void SetZoomPercent(double percent)
+    public void SetZoomPercent(double percent) => SetZoomPercentAnchored(percent, null);
+
+    private void SetZoomPercentAnchored(double percent, Point? cursorInViewport)
     {
         double clamped = Math.Clamp(percent, 25, 400);
-        _zoom = clamped / 100.0;
+        double oldZoom = _zoom;
+        double newZoom = clamped / 100.0;
+
+        double relX = cursorInViewport.HasValue ? cursorInViewport.Value.X : MainScrollViewer.ViewportWidth * 0.5;
+        double relY = cursorInViewport.HasValue ? cursorInViewport.Value.Y : MainScrollViewer.ViewportHeight * 0.5;
+        double absX = MainScrollViewer.HorizontalOffset + relX;
+        double absY = MainScrollViewer.VerticalOffset + relY;
+        double scaleRatio = oldZoom > 0 ? newZoom / oldZoom : 1.0;
+
+        _zoom = newZoom;
         ApplyZoomToSlots();
+        MainScrollViewer.UpdateLayout();
+
+        if (MainScrollViewer.ScrollableWidth > 0)
+            MainScrollViewer.ScrollToHorizontalOffset(Math.Clamp(absX * scaleRatio - relX, 0, MainScrollViewer.ScrollableWidth));
+        if (MainScrollViewer.ScrollableHeight > 0)
+            MainScrollViewer.ScrollToVerticalOffset(Math.Clamp(absY * scaleRatio - relY, 0, MainScrollViewer.ScrollableHeight));
+
         RaiseStatusChanged();
     }
 
@@ -1723,8 +1846,43 @@ public partial class PdfViewerControl : UserControl, IViewerControl
     {
         if ((Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
         {
-            if (e.Delta > 0) ZoomIn();
-            else ZoomOut();
+            Point cursorPos = e.GetPosition(MainScrollViewer);
+            double factor = e.Delta > 0 ? 1.15 : (1.0 / 1.15);
+            SetZoomPercentAnchored(ZoomPercent * factor, cursorPos);
+            e.Handled = true;
+        }
+    }
+
+    private void MainScrollViewer_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton == MouseButton.Middle)
+        {
+            _isPanning = true;
+            _panLastMousePos = e.GetPosition(MainScrollViewer);
+            MainScrollViewer.Cursor = Cursors.ScrollAll;
+            MainScrollViewer.CaptureMouse();
+            e.Handled = true;
+        }
+    }
+
+    private void MainScrollViewer_PreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_isPanning) return;
+        Point cur = e.GetPosition(MainScrollViewer);
+        Vector delta = cur - _panLastMousePos;
+        _panLastMousePos = cur;
+        MainScrollViewer.ScrollToHorizontalOffset(MainScrollViewer.HorizontalOffset - delta.X);
+        MainScrollViewer.ScrollToVerticalOffset(MainScrollViewer.VerticalOffset - delta.Y);
+    }
+
+    private void MainScrollViewer_PreviewMouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (_isPanning && e.ChangedButton == MouseButton.Middle)
+        {
+            _isPanning = false;
+            MainScrollViewer.Cursor = null;
+            if (MainScrollViewer.IsMouseCaptured)
+                MainScrollViewer.ReleaseMouseCapture();
             e.Handled = true;
         }
     }
@@ -1875,6 +2033,7 @@ public partial class PdfViewerControl : UserControl, IViewerControl
             if (slot.Overlay.IsMouseCaptured)
                 slot.Overlay.ReleaseMouseCapture();
             slot.Image.Source = null;
+            slot.TileImage.Source = null;
             slot.Overlay.Children.Clear();
         }
 
@@ -1899,16 +2058,22 @@ public partial class PdfViewerControl : UserControl, IViewerControl
         if (_disposed) return;
         _disposed = true;
         SizeChanged -= OnControlSizeChanged;
+        MainScrollViewer.PreviewMouseDown -= MainScrollViewer_PreviewMouseDown;
+        MainScrollViewer.PreviewMouseMove -= MainScrollViewer_PreviewMouseMove;
+        MainScrollViewer.PreviewMouseUp -= MainScrollViewer_PreviewMouseUp;
         UnloadSession();
     }
 
-    private sealed class PageSlot(PdfPageMetadata meta, Border border, Image image, Canvas overlay)
+    private sealed class PageSlot(PdfPageMetadata meta, Border border, Image image, Canvas tileCanvas, Image tileImage, Canvas overlay)
     {
         public PdfPageMetadata Meta { get; } = meta;
         public Border Border { get; } = border;
         public Image Image { get; } = image;
+        public Canvas TileCanvas { get; } = tileCanvas;
+        public Image TileImage { get; } = tileImage;
         public Canvas Overlay { get; } = overlay;
         public double RenderedZoom { get; set; } = -1;
+        public string? RenderedTileKey { get; set; }
         public Rect SelectionRect { get; set; } = Rect.Empty;
         public PdfToolMode? ActiveShapeToolPreview { get; set; }
         public Point ActiveDragStart { get; set; }

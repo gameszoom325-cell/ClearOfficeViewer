@@ -12,8 +12,8 @@ android {
         applicationId = "com.clearoffice.viewer"
         minSdk = 26
         targetSdk = 35
-        versionCode = 200
-        versionName = "2.0.0"
+        versionCode = 210
+        versionName = "2.1.0"
 
         vectorDrawables {
             useSupportLibrary = true
@@ -91,4 +91,6 @@ dependencies {
 
     // EXIF metadata inspection for Image Viewer
     implementation("androidx.exifinterface:exifinterface:1.3.7")
+
+    testImplementation("junit:junit:4.13.2")
 }

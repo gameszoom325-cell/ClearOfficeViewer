@@ -6,10 +6,14 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -30,11 +34,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.PresentToAll
+import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.ViewCarousel
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -66,13 +72,16 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.clearoffice.viewer.data.storage.OpenedDocumentInfo
 import com.clearoffice.viewer.engine.office.PowerPointEngine
 import com.clearoffice.viewer.engine.office.PresentationModel
 import com.clearoffice.viewer.engine.office.SlidePageModel
 import com.clearoffice.viewer.ui.theme.ClearOffice
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -94,7 +103,11 @@ fun PowerPointViewerScreen(
     var isPresenting by remember { mutableStateOf(false) }
     var showSlidesDrawer by remember { mutableStateOf(false) }
     var showNotesDialog by remember { mutableStateOf(false) }
+    var showZoomMenu by remember { mutableStateOf(false) }
     var menuExpanded by remember { mutableStateOf(false) }
+    val slideHScroll = rememberScrollState()
+    val slideVScroll = rememberScrollState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
 
     LaunchedEffect(doc.localFile.absolutePath) {
         loadError = null
@@ -144,7 +157,9 @@ fun PowerPointViewerScreen(
                     slide = slide,
                     totalSlides = m.slideCount,
                     fileName = doc.displayName,
-                    modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+                    aspectRatio = m.slideAspectRatio,
+                    zoomScale = 1.0f,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(m.slideAspectRatio)
                 )
             }
             Row(
@@ -294,37 +309,73 @@ fun PowerPointViewerScreen(
                             .padding(12.dp),
                         verticalArrangement = Arrangement.SpaceEvenly
                     ) {
-                        Box(
+                        BoxWithConstraints(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(1f)
                                 .pointerInput(Unit) {
-                                    detectTransformGestures { _, _, zoom, _ ->
-                                        if (zoom != 1f) zoomScale = (zoomScale * zoom).coerceIn(1.0f, 2.5f)
-                                    }
-                                }
-                                .pointerInput(currentSlide, m.slideCount) {
-                                    var drag = 0f
-                                    detectHorizontalDragGestures(
-                                        onHorizontalDrag = { _, d -> drag += d },
-                                        onDragEnd = {
-                                            if (drag < -70f && currentSlide < m.slideCount) currentSlide++
-                                            else if (drag > 70f && currentSlide > 1) currentSlide--
-                                            drag = 0f
+                                    detectTapGestures(
+                                        onDoubleTap = {
+                                            zoomScale = if (zoomScale > 1.25f) 1.0f else 2.0f
+                                            if (zoomScale <= 1.05f) {
+                                                scope.launch {
+                                                    slideHScroll.animateScrollTo(0)
+                                                    slideVScroll.animateScrollTo(0)
+                                                }
+                                            }
                                         }
                                     )
+                                }
+                                .pointerInput(Unit) {
+                                    awaitEachGesture {
+                                        while (true) {
+                                            val event = awaitPointerEvent()
+                                            if (event.changes.count { it.pressed } >= 2) {
+                                                val zoomChange = event.calculateZoom()
+                                                if (abs(zoomChange - 1f) > 0.002f) {
+                                                    zoomScale = (zoomScale * zoomChange).coerceIn(0.75f, 3.0f)
+                                                    event.changes.forEach { it.consume() }
+                                                }
+                                            }
+                                            if (event.changes.none { it.pressed }) break
+                                        }
+                                    }
+                                }
+                                .pointerInput(currentSlide, m.slideCount, zoomScale) {
+                                    if (zoomScale <= 1.05f) {
+                                        var drag = 0f
+                                        detectHorizontalDragGestures(
+                                            onHorizontalDrag = { _, d -> drag += d },
+                                            onDragEnd = {
+                                                if (drag < -70f && currentSlide < m.slideCount) currentSlide++
+                                                else if (drag > 70f && currentSlide > 1) currentSlide--
+                                                drag = 0f
+                                            }
+                                        )
+                                    }
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            SlideCanvasCard(
-                                slide = activeSlide,
-                                totalSlides = m.slideCount,
-                                fileName = doc.displayName,
+                            val slideBaseW = maxWidth.coerceAtLeast(220.dp)
+                            val targetW = slideBaseW * zoomScale
+                            Box(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .aspectRatio(16f / 9f)
-                                    .graphicsLayer(scaleX = zoomScale, scaleY = zoomScale)
-                            )
+                                    .fillMaxSize()
+                                    .horizontalScroll(slideHScroll, enabled = zoomScale > 1.02f)
+                                    .verticalScroll(slideVScroll),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                SlideCanvasCard(
+                                    slide = activeSlide,
+                                    totalSlides = m.slideCount,
+                                    fileName = doc.displayName,
+                                    aspectRatio = m.slideAspectRatio,
+                                    zoomScale = zoomScale,
+                                    modifier = Modifier
+                                        .width(targetW)
+                                        .aspectRatio(m.slideAspectRatio)
+                                )
+                            }
                         }
 
                         // Slide Thumbnail Drawer Strip matching Stitch `powerpoint_viewer`
@@ -429,23 +480,74 @@ fun PowerPointViewerScreen(
                         }
                     }
 
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable {
-                                zoomScale = when {
-                                    zoomScale < 1.15f -> 1.35f
-                                    zoomScale < 1.55f -> 1.75f
-                                    else -> 1.0f
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        IconButton(
+                            onClick = {
+                                zoomScale = (zoomScale / 1.2f).coerceIn(0.75f, 3.0f)
+                                if (zoomScale <= 1.05f) {
+                                    scope.launch {
+                                        slideHScroll.animateScrollTo(0)
+                                        slideVScroll.animateScrollTo(0)
+                                    }
+                                }
+                            },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(Icons.Outlined.Remove, "Zoom out", tint = c.onSurface, modifier = Modifier.size(18.dp))
+                        }
+                        Box {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(c.surfaceSecondary)
+                                    .border(1.dp, c.border, RoundedCornerShape(8.dp))
+                                    .clickable { showZoomMenu = true }
+                                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = if (kotlin.math.abs(zoomScale - 1f) < 0.03f) "Fit" else "${(zoomScale * 100).roundToInt()}%",
+                                    style = t.monoSm,
+                                    color = c.onSurface
+                                )
+                            }
+                            DropdownMenu(expanded = showZoomMenu, onDismissRequest = { showZoomMenu = false }) {
+                                DropdownMenuItem(
+                                    text = { Text("Fit slide (100%)") },
+                                    onClick = {
+                                        showZoomMenu = false
+                                        zoomScale = 1.0f
+                                        scope.launch {
+                                            slideHScroll.animateScrollTo(0)
+                                            slideVScroll.animateScrollTo(0)
+                                        }
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Reset zoom") },
+                                    onClick = {
+                                        showZoomMenu = false
+                                        zoomScale = 1.0f
+                                        scope.launch {
+                                            slideHScroll.animateScrollTo(0)
+                                            slideVScroll.animateScrollTo(0)
+                                        }
+                                    }
+                                )
+                                HorizontalDivider()
+                                listOf(1.25f, 1.5f, 2.0f, 2.5f).forEach { preset ->
+                                    DropdownMenuItem(
+                                        text = { Text("${(preset * 100).roundToInt()}%") },
+                                        onClick = { showZoomMenu = false; zoomScale = preset }
+                                    )
                                 }
                             }
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = if (zoomScale <= 1.02f) "Fit" else "${(zoomScale * 100).roundToInt()}%",
-                            style = t.monoSm,
-                            color = c.onSurfaceSecondary
-                        )
+                        }
+                        IconButton(
+                            onClick = { zoomScale = (zoomScale * 1.2f).coerceIn(0.75f, 3.0f) },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(Icons.Outlined.Add, "Zoom in", tint = c.onSurface, modifier = Modifier.size(18.dp))
+                        }
                     }
                 }
             }
@@ -525,10 +627,13 @@ private fun SlideCanvasCard(
     slide: SlidePageModel,
     totalSlides: Int,
     fileName: String,
+    aspectRatio: Float = 16f / 9f,
+    zoomScale: Float = 1.0f,
     modifier: Modifier = Modifier
 ) {
     val c = ClearOffice.colors
     val t = ClearOffice.type
+    val pad = (16f * zoomScale.coerceIn(0.8f, 1.8f)).dp
 
     Surface(
         modifier = modifier,
@@ -540,18 +645,26 @@ private fun SlideCanvasCard(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
+                .padding(pad),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 8.dp),
+                    .padding(bottom = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(slide.headerLabel.uppercase(), style = t.labelSm, color = c.pptInk)
-                Text(String.format("%02d", slide.slideNumber), style = t.monoSm, color = c.textSecondary)
+                Text(
+                    slide.headerLabel.uppercase(),
+                    style = t.labelSm.copy(fontSize = (11f * zoomScale).sp),
+                    color = c.pptInk
+                )
+                Text(
+                    String.format("%02d", slide.slideNumber),
+                    style = t.monoSm.copy(fontSize = (11f * zoomScale).sp),
+                    color = c.textSecondary
+                )
             }
             HorizontalDivider(thickness = 1.dp, color = c.border)
 
@@ -560,20 +673,34 @@ private fun SlideCanvasCard(
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
                     .padding(vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy((8f * zoomScale.coerceIn(0.8f, 1.5f)).dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.Top
                 ) {
                     Column(
                         modifier = Modifier.weight(2f),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        verticalArrangement = Arrangement.spacedBy((5f * zoomScale.coerceIn(0.8f, 1.5f)).dp)
                     ) {
-                        Text(slide.title, style = t.headlineMd, color = c.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        slide.bodyParagraphs.take(5).forEach { para ->
-                            Text(para, style = t.bodySm, color = c.onSurfaceSecondary)
+                        Text(
+                            slide.title,
+                            style = t.headlineMd.copy(
+                                fontSize = (17f * zoomScale).sp,
+                                lineHeight = (22f * zoomScale).sp
+                            ),
+                            color = c.onSurface
+                        )
+                        slide.bodyParagraphs.forEach { para ->
+                            Text(
+                                para,
+                                style = t.bodySm.copy(
+                                    fontSize = (12.5f * zoomScale).sp,
+                                    lineHeight = (18f * zoomScale).sp
+                                ),
+                                color = c.onSurfaceSecondary
+                            )
                         }
                     }
 
@@ -588,27 +715,85 @@ private fun SlideCanvasCard(
                                 modifier = Modifier.padding(8.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Text(slide.calloutValue, style = t.headlineLg, color = c.accent, maxLines = 1)
+                                Text(
+                                    slide.calloutValue,
+                                    style = t.headlineLg.copy(fontSize = (18f * zoomScale).sp),
+                                    color = c.accent,
+                                    maxLines = 1
+                                )
                                 if (slide.calloutCaption != null) {
-                                    Text(slide.calloutCaption, style = t.labelSm, color = c.textSecondary, maxLines = 1)
+                                    Text(
+                                        slide.calloutCaption,
+                                        style = t.labelSm.copy(fontSize = (10f * zoomScale).sp),
+                                        color = c.textSecondary,
+                                        maxLines = 2
+                                    )
                                 }
                             }
                         }
                     }
                 }
 
-                slide.images.firstOrNull()?.let { imgBytes ->
-                    val bmp = remember(slide.slideNumber, imgBytes.size) {
+                // Render slide tables clearly
+                slide.tables.forEach { tbl ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, c.border, RoundedCornerShape(4.dp))
+                    ) {
+                        if (tbl.headers.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(c.surfaceSecondary)
+                                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                            ) {
+                                tbl.headers.forEach { h ->
+                                    Text(
+                                        h,
+                                        style = t.labelSm.copy(fontSize = (10.5f * zoomScale).sp),
+                                        color = c.onSurface,
+                                        modifier = Modifier.weight(1f).padding(end = 4.dp)
+                                    )
+                                }
+                            }
+                            HorizontalDivider(thickness = 1.dp, color = c.border)
+                        }
+                        tbl.rows.forEachIndexed { rIdx, r ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                            ) {
+                                val cols = maxOf(tbl.headers.size, r.size).coerceAtLeast(1)
+                                for (cIdx in 0 until cols) {
+                                    Text(
+                                        r.getOrElse(cIdx) { "" },
+                                        style = t.bodySm.copy(fontSize = (10.5f * zoomScale).sp),
+                                        color = c.onSurfaceSecondary,
+                                        modifier = Modifier.weight(1f).padding(end = 4.dp)
+                                    )
+                                }
+                            }
+                            if (rIdx < tbl.rows.lastIndex) HorizontalDivider(thickness = 0.5.dp, color = c.border)
+                        }
+                    }
+                }
+
+                // Render embedded slide images cleanly at natural aspect ratio
+                slide.images.forEachIndexed { idx, imgBytes ->
+                    val bmp = remember(slide.slideNumber, idx, imgBytes.size) {
                         BitmapFactory.decodeByteArray(imgBytes, 0, imgBytes.size)
                     }
                     if (bmp != null) {
+                        val imgRatio = (bmp.width.toFloat() / bmp.height.coerceAtLeast(1).toFloat()).coerceIn(0.4f, 4f)
                         Image(
                             bitmap = bmp.asImageBitmap(),
-                            contentDescription = "Slide visual",
+                            contentDescription = "Slide visual ${idx + 1}",
                             contentScale = ContentScale.Fit,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(88.dp)
+                                .aspectRatio(imgRatio)
                                 .clip(RoundedCornerShape(4.dp))
                         )
                     }
@@ -622,8 +807,19 @@ private fun SlideCanvasCard(
                     .padding(top = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(fileName, style = t.bodySm, color = c.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Text("${slide.slideNumber} / $totalSlides", style = t.monoSm, color = c.textSecondary)
+                Text(
+                    fileName,
+                    style = t.bodySm.copy(fontSize = (11f * zoomScale).sp),
+                    color = c.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    "${slide.slideNumber} / $totalSlides",
+                    style = t.monoSm.copy(fontSize = (11f * zoomScale).sp),
+                    color = c.textSecondary
+                )
             }
         }
     }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.InsertDriveFile
@@ -84,6 +85,7 @@ fun FormatBadgeColors(kind: DocumentKind): Pair<Color, Color> {
         DocumentKind.WORD -> c.docTint to c.docInk
         DocumentKind.POWERPOINT -> c.pptTint to c.pptInk
         DocumentKind.EXCEL -> c.xlsTint to c.xlsInk
+        DocumentKind.XML -> Color(0xFFE6F4F8) to Color(0xFF0E7490)
         DocumentKind.IMAGE -> c.imgTint to c.imgInk
         DocumentKind.HTML, DocumentKind.UNKNOWN -> c.surfaceSecondary to c.onSurfaceSecondary
     }
@@ -94,6 +96,7 @@ fun formatIconFor(kind: DocumentKind): ImageVector = when (kind) {
     DocumentKind.WORD -> Icons.Outlined.Description
     DocumentKind.POWERPOINT -> Icons.Outlined.Slideshow
     DocumentKind.EXCEL -> Icons.Outlined.TableChart
+    DocumentKind.XML -> Icons.Outlined.Code
     DocumentKind.IMAGE -> Icons.Outlined.Image
     DocumentKind.HTML, DocumentKind.UNKNOWN -> Icons.Outlined.InsertDriveFile
 }

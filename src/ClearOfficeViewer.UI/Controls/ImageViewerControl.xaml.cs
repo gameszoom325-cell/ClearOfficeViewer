@@ -20,6 +20,8 @@ public partial class ImageViewerControl : UserControl, IViewerControl
     private double _zoom = 1.0;
     private int _rotationDegrees;
     private DefaultZoomBehavior? _pendingDefaultZoom;
+    private bool _isPanning;
+    private Point _panLastPos;
     private bool _disposed;
 
     public event EventHandler? StatusChanged;
@@ -53,6 +55,9 @@ public partial class ImageViewerControl : UserControl, IViewerControl
     {
         InitializeComponent();
         SizeChanged += OnControlSizeChanged;
+        ImageScrollViewer.PreviewMouseDown += ImageScrollViewer_PreviewMouseDown;
+        ImageScrollViewer.PreviewMouseMove += ImageScrollViewer_PreviewMouseMove;
+        ImageScrollViewer.PreviewMouseUp += ImageScrollViewer_PreviewMouseUp;
     }
 
     private void OnControlSizeChanged(object sender, SizeChangedEventArgs e)
@@ -160,8 +165,8 @@ public partial class ImageViewerControl : UserControl, IViewerControl
         DisplayImage.LayoutTransform = _rotationDegrees == 0 ? Transform.Identity : new RotateTransform(_rotationDegrees);
     }
 
-    public void ZoomIn() => SetZoomPercent(ZoomPercent + 15);
-    public void ZoomOut() => SetZoomPercent(ZoomPercent - 15);
+    public void ZoomIn() => SetZoomPercent(ZoomPercent * 1.15);
+    public void ZoomOut() => SetZoomPercent(ZoomPercent / 1.15);
 
     public void FitWidth()
     {
@@ -180,14 +185,33 @@ public partial class ImageViewerControl : UserControl, IViewerControl
         bool rotatedQuarter = (_rotationDegrees % 180) != 0;
         double w = rotatedQuarter ? _bitmap.PixelHeight : _bitmap.PixelWidth;
         double h = rotatedQuarter ? _bitmap.PixelWidth : _bitmap.PixelHeight;
-        double scale = Math.Min(1.0, Math.Min(availW / Math.Max(1, w), availH / Math.Max(1, h)));
+        double scale = Math.Min(availW / Math.Max(1, w), availH / Math.Max(1, h));
         SetZoomPercent(scale * 100.0);
     }
 
-    public void SetZoomPercent(double percent)
+    public void SetZoomPercent(double percent) => SetZoomPercentAnchored(percent, null);
+
+    private void SetZoomPercentAnchored(double percent, Point? cursorInViewport)
     {
-        _zoom = Math.Clamp(percent, 10, 800) / 100.0;
+        double clamped = Math.Clamp(percent, 10, 800);
+        double oldZoom = _zoom;
+        double newZoom = clamped / 100.0;
+        double ratio = oldZoom > 0 ? newZoom / oldZoom : 1.0;
+
+        double relX = cursorInViewport?.X ?? ImageScrollViewer.ViewportWidth * 0.5;
+        double relY = cursorInViewport?.Y ?? ImageScrollViewer.ViewportHeight * 0.5;
+        double absX = ImageScrollViewer.HorizontalOffset + relX;
+        double absY = ImageScrollViewer.VerticalOffset + relY;
+
+        _zoom = newZoom;
         ApplyDimensions();
+
+        ImageScrollViewer.UpdateLayout();
+        if (ImageScrollViewer.ScrollableWidth > 0)
+            ImageScrollViewer.ScrollToHorizontalOffset(Math.Clamp(absX * ratio - relX, 0, ImageScrollViewer.ScrollableWidth));
+        if (ImageScrollViewer.ScrollableHeight > 0)
+            ImageScrollViewer.ScrollToVerticalOffset(Math.Clamp(absY * ratio - relY, 0, ImageScrollViewer.ScrollableHeight));
+
         RaiseStatusChanged();
     }
 
@@ -272,8 +296,51 @@ public partial class ImageViewerControl : UserControl, IViewerControl
     {
         if ((Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
         {
-            if (e.Delta > 0) ZoomIn();
-            else ZoomOut();
+            Point cursorPos = e.GetPosition(ImageScrollViewer);
+            double factor = e.Delta > 0 ? 1.15 : (1.0 / 1.15);
+            SetZoomPercentAnchored(ZoomPercent * factor, cursorPos);
+            e.Handled = true;
+        }
+    }
+
+    private void ImageScrollViewer_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton == MouseButton.Left && e.ClickCount == 2)
+        {
+            if (Math.Abs(_zoom - 1.0) < 0.04) FitPage();
+            else SetZoomPercentAnchored(100, e.GetPosition(ImageScrollViewer));
+            e.Handled = true;
+            return;
+        }
+
+        if (e.ChangedButton == MouseButton.Middle ||
+            (e.ChangedButton == MouseButton.Left && (ImageScrollViewer.ScrollableWidth > 1 || ImageScrollViewer.ScrollableHeight > 1)))
+        {
+            _isPanning = true;
+            _panLastPos = e.GetPosition(ImageScrollViewer);
+            ImageScrollViewer.Cursor = Cursors.ScrollAll;
+            ImageScrollViewer.CaptureMouse();
+            e.Handled = true;
+        }
+    }
+
+    private void ImageScrollViewer_PreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_isPanning) return;
+        Point cur = e.GetPosition(ImageScrollViewer);
+        Vector delta = cur - _panLastPos;
+        _panLastPos = cur;
+        ImageScrollViewer.ScrollToHorizontalOffset(ImageScrollViewer.HorizontalOffset - delta.X);
+        ImageScrollViewer.ScrollToVerticalOffset(ImageScrollViewer.VerticalOffset - delta.Y);
+    }
+
+    private void ImageScrollViewer_PreviewMouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (_isPanning && (e.ChangedButton == MouseButton.Middle || e.ChangedButton == MouseButton.Left))
+        {
+            _isPanning = false;
+            ImageScrollViewer.Cursor = null;
+            if (ImageScrollViewer.IsMouseCaptured) ImageScrollViewer.ReleaseMouseCapture();
             e.Handled = true;
         }
     }
@@ -306,6 +373,9 @@ public partial class ImageViewerControl : UserControl, IViewerControl
         if (_disposed) return;
         _disposed = true;
         SizeChanged -= OnControlSizeChanged;
+        ImageScrollViewer.PreviewMouseDown -= ImageScrollViewer_PreviewMouseDown;
+        ImageScrollViewer.PreviewMouseMove -= ImageScrollViewer_PreviewMouseMove;
+        ImageScrollViewer.PreviewMouseUp -= ImageScrollViewer_PreviewMouseUp;
         DisplayImage.Source = null;
         _bitmap = null;
     }

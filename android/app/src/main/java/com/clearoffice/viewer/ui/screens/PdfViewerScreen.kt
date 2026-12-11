@@ -12,9 +12,11 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,6 +36,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -118,14 +121,18 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -241,9 +248,14 @@ fun PdfViewerScreen(
     var showFreeTextDialogFor by remember { mutableStateOf<Triple<Int, NormRect, PdfTextEditItem?>?>(null) }
     var textEditInput by remember { mutableStateOf("") }
     var showInfoDialog by remember { mutableStateOf(false) }
+    var showZoomMenu by remember { mutableStateOf(false) }
     var isSaving by remember { mutableStateOf(false) }
+    var viewportRootBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
 
     val listState = rememberLazyListState()
+    val singleVScrollState = rememberScrollState()
+    val hScrollState = rememberScrollState()
+    val density = LocalDensity.current
 
     val unsavedCount = undoStack.size
 
@@ -790,20 +802,45 @@ fun PdfViewerScreen(
                 }
 
                 // MAIN PDF CANVAS AREA
-                Box(
+                BoxWithConstraints(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .pointerInput(viewMode) {
-                            if (viewMode == PdfViewMode.READER) {
-                                detectTransformGestures { _, _, zoom, _ ->
-                                    if (zoom != 1f) {
-                                        zoomScale = (zoomScale * zoom).coerceIn(0.8f, 3.0f)
+                        .onGloballyPositioned { coords ->
+                            viewportRootBounds = coords.boundsInRoot()
+                        }
+                        .pointerInput(viewMode, holder) {
+                            awaitEachGesture {
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    if (event.changes.count { it.pressed } >= 2) {
+                                        val zoomChange = event.calculateZoom()
+                                        if (kotlin.math.abs(zoomChange - 1f) > 0.002f) {
+                                            val oldZoom = zoomScale
+                                            val newZoom = (oldZoom * zoomChange).coerceIn(0.5f, 5.0f)
+                                            zoomScale = newZoom
+                                            if (oldZoom > 0f) {
+                                                val ratio = newZoom / oldZoom
+                                                val centerX = hScrollState.value + size.width * 0.5f
+                                                val nextScrollX = (centerX * ratio - size.width * 0.5f)
+                                                    .roundToInt()
+                                                    .coerceAtLeast(0)
+                                                scope.launch { hScrollState.scrollTo(nextScrollX) }
+                                            }
+                                            event.changes.forEach { it.consume() }
+                                        }
                                     }
+                                    if (event.changes.none { it.pressed }) break
                                 }
                             }
                         }
                 ) {
+                    val viewportW = maxWidth
+                    val viewportH = maxHeight
+                    val basePageWidthDp = (viewportW - 24.dp).coerceAtLeast(180.dp)
+                    val pageWidthDp = basePageWidthDp * zoomScale
+                    val scrollContentWidthDp = maxOf(viewportW, pageWidthDp + 24.dp)
+
                     when {
                         loadError != null -> {
                             Column(modifier = Modifier.align(Alignment.Center).padding(24.dp)) {
@@ -818,25 +855,103 @@ fun PdfViewerScreen(
                         else -> {
                             val totalPages = docMeta!!.pageCount
                             if (viewMode == PdfViewMode.READER && layoutMode == PdfLayoutMode.CONTINUOUS) {
-                                LazyColumn(
-                                    state = listState,
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentPadding = PaddingValues(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .horizontalScroll(hScrollState, enabled = zoomScale > 1.02f)
                                 ) {
-                                    items(totalPages) { pageIdx ->
-                                        // Update active page when scrolling
-                                        LaunchedEffect(listState.firstVisibleItemIndex) {
-                                            val vis = listState.firstVisibleItemIndex + 1
-                                            if (vis in 1..totalPages && vis != currentPage) {
-                                                currentPage = vis
+                                    LazyColumn(
+                                        state = listState,
+                                        modifier = Modifier
+                                            .width(scrollContentWidthDp)
+                                            .fillMaxHeight(),
+                                        contentPadding = PaddingValues(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        items(totalPages) { pageIdx ->
+                                            // Update active page when scrolling
+                                            LaunchedEffect(listState.firstVisibleItemIndex) {
+                                                val vis = listState.firstVisibleItemIndex + 1
+                                                if (vis in 1..totalPages && vis != currentPage) {
+                                                    currentPage = vis
+                                                }
                                             }
+                                            PdfPageSurface(
+                                                pageIndex = pageIdx,
+                                                holder = holder!!,
+                                                pdfEngine = pdfEngine,
+                                                pageWidthDp = pageWidthDp,
+                                                zoomScale = zoomScale,
+                                                viewportRootBounds = viewportRootBounds,
+                                                hScrollPx = hScrollState.value,
+                                                vScrollPx = listState.firstVisibleItemScrollOffset,
+                                                rotationDeg = rotationDeg,
+                                                viewMode = viewMode,
+                                                analysis = pageAnalyses[pageIdx],
+                                                pageAnnotations = annotations.filter { it.pageIndex == pageIdx },
+                                                pageTextEdits = textEdits.filter { it.pageIndex == pageIdx },
+                                                selectedLineId = selectedTextLine?.id,
+                                                activeTool = activeTool,
+                                                activeColorArgb = activeAnnoColor,
+                                                awaitingMoveTap = false,
+                                                awaitingNewTextTap = false,
+                                                onDoubleTapZoom = { normX ->
+                                                    val targetZoom = if (zoomScale > 1.35f) 1.0f else 2.25f
+                                                    zoomScale = targetZoom
+                                                    if (targetZoom <= 1.05f) {
+                                                        scope.launch { hScrollState.animateScrollTo(0) }
+                                                    } else {
+                                                        val vwPx = with(density) { viewportW.toPx() }
+                                                        val targetPwPx = with(density) { (basePageWidthDp * targetZoom).toPx() }
+                                                        val scrollTarget = (normX * targetPwPx - vwPx * 0.5f).roundToInt().coerceAtLeast(0)
+                                                        scope.launch { hScrollState.animateScrollTo(scrollTarget) }
+                                                    }
+                                                },
+                                                onSelectLine = { line ->
+                                                    clipboard.setText(AnnotatedString(line.text))
+                                                    Toast.makeText(context, "Copied line", Toast.LENGTH_SHORT).show()
+                                                },
+                                                onSelectEdit = {},
+                                                onTapPage = { _, _ -> },
+                                                onAddAnnotation = ::applyMutation,
+                                                onRemoveAnnotation = { item -> applyMutation(PdfMutationAction.RemoveAnnotation(item)) },
+                                                onRequestNoteDialog = { rect ->
+                                                    noteInput = ""
+                                                    showNoteDialogFor = pageIdx to rect
+                                                },
+                                                onRequestFreeTextDialog = { rect ->
+                                                    textEditInput = ""
+                                                    showFreeTextDialogFor = Triple(pageIdx, rect, null)
+                                                }
+                                            )
                                         }
+                                    }
+                                }
+                            } else {
+                                // Single-page / Annotation / Text-Editing focused page view
+                                val pageIdx = (currentPage - 1).coerceIn(0, (totalPages - 1).coerceAtLeast(0))
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .horizontalScroll(hScrollState, enabled = zoomScale > 1.02f)
+                                        .verticalScroll(singleVScrollState)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .width(scrollContentWidthDp)
+                                            .padding(12.dp),
+                                        contentAlignment = Alignment.TopCenter
+                                    ) {
                                         PdfPageSurface(
                                             pageIndex = pageIdx,
                                             holder = holder!!,
                                             pdfEngine = pdfEngine,
+                                            pageWidthDp = pageWidthDp,
                                             zoomScale = zoomScale,
+                                            viewportRootBounds = viewportRootBounds,
+                                            hScrollPx = hScrollState.value,
+                                            vScrollPx = singleVScrollState.value,
                                             rotationDeg = rotationDeg,
                                             viewMode = viewMode,
                                             analysis = pageAnalyses[pageIdx],
@@ -845,14 +960,80 @@ fun PdfViewerScreen(
                                             selectedLineId = selectedTextLine?.id,
                                             activeTool = activeTool,
                                             activeColorArgb = activeAnnoColor,
-                                            awaitingMoveTap = false,
-                                            awaitingNewTextTap = false,
-                                            onSelectLine = { line ->
-                                                clipboard.setText(AnnotatedString(line.text))
-                                                Toast.makeText(context, "Copied line", Toast.LENGTH_SHORT).show()
+                                            awaitingMoveTap = awaitingMoveTap,
+                                            awaitingNewTextTap = awaitingNewTextTap,
+                                            onDoubleTapZoom = { normX ->
+                                                val targetZoom = if (zoomScale > 1.35f) 1.0f else 2.25f
+                                                zoomScale = targetZoom
+                                                if (targetZoom <= 1.05f) {
+                                                    scope.launch {
+                                                        hScrollState.animateScrollTo(0)
+                                                        singleVScrollState.animateScrollTo(0)
+                                                    }
+                                                } else {
+                                                    val vwPx = with(density) { viewportW.toPx() }
+                                                    val targetPwPx = with(density) { (basePageWidthDp * targetZoom).toPx() }
+                                                    val scrollTarget = (normX * targetPwPx - vwPx * 0.5f).roundToInt().coerceAtLeast(0)
+                                                    scope.launch { hScrollState.animateScrollTo(scrollTarget) }
+                                                }
                                             },
-                                            onSelectEdit = {},
-                                            onTapPage = { _, _ -> },
+                                            onSelectLine = { line ->
+                                                selectedTextLine = line
+                                                editFontSizePt = line.fontSizePt
+                                                selectedTextEdit = textEdits.firstOrNull {
+                                                    it.pageIndex == pageIdx && it.targetLineId == line.id
+                                                }
+                                            },
+                                            onSelectEdit = { editItem ->
+                                                selectedTextEdit = editItem
+                                                editFontSizePt = editItem.fontSizePt
+                                                editColorArgb = editItem.colorArgb
+                                            },
+                                            onTapPage = { normX, normY ->
+                                                if (viewMode == PdfViewMode.TEXT_EDIT) {
+                                                    if (awaitingMoveTap && (selectedTextEdit != null || selectedTextLine != null)) {
+                                                        awaitingMoveTap = false
+                                                        val curEdit = selectedTextEdit
+                                                        val line = selectedTextLine
+                                                        if (curEdit != null) {
+                                                            val w = curEdit.currentRect.width
+                                                            val h = curEdit.currentRect.height
+                                                            val nextRect = NormRect(normX.coerceIn(0f, 0.9f), normY.coerceIn(0f, 0.95f), (normX + w).coerceAtMost(0.98f), (normY + h).coerceAtMost(0.98f))
+                                                            val moved = curEdit.copy(currentRect = nextRect, kind = if (curEdit.kind == TextEditKind.ADD) TextEditKind.ADD else TextEditKind.MOVE)
+                                                            applyMutation(PdfMutationAction.UpsertTextEdit(curEdit, moved))
+                                                            selectedTextEdit = moved
+                                                        } else if (line != null) {
+                                                            val w = line.rect.width
+                                                            val h = line.rect.height
+                                                            val nextRect = NormRect(normX.coerceIn(0f, 0.9f), normY.coerceIn(0f, 0.95f), (normX + w).coerceAtMost(0.98f), (normY + h).coerceAtMost(0.98f))
+                                                            val moved = PdfTextEditItem(
+                                                                id = "edit_${UUID.randomUUID()}",
+                                                                pageIndex = pageIdx,
+                                                                kind = TextEditKind.MOVE,
+                                                                targetLineId = line.id,
+                                                                originalRect = line.rect,
+                                                                currentRect = nextRect,
+                                                                originalText = line.text,
+                                                                editedText = line.text,
+                                                                fontSizePt = editFontSizePt,
+                                                                colorArgb = editColorArgb
+                                                            )
+                                                            applyMutation(PdfMutationAction.UpsertTextEdit(null, moved))
+                                                            selectedTextEdit = moved
+                                                        }
+                                                    } else if (awaitingNewTextTap || isAddAnnotationTextSubMode) {
+                                                        awaitingNewTextTap = false
+                                                        val targetRect = NormRect(
+                                                            normX.coerceIn(0.05f, 0.72f),
+                                                            normY.coerceIn(0.05f, 0.90f),
+                                                            (normX + 0.36f).coerceAtMost(0.95f),
+                                                            (normY + 0.05f).coerceAtMost(0.96f)
+                                                        )
+                                                        textEditInput = ""
+                                                        showFreeTextDialogFor = Triple(pageIdx, targetRect, null)
+                                                    }
+                                                }
+                                            },
                                             onAddAnnotation = ::applyMutation,
                                             onRemoveAnnotation = { item -> applyMutation(PdfMutationAction.RemoveAnnotation(item)) },
                                             onRequestNoteDialog = { rect ->
@@ -865,100 +1046,6 @@ fun PdfViewerScreen(
                                             }
                                         )
                                     }
-                                }
-                            } else {
-                                // Single-page / Annotation / Text-Editing focused page view
-                                val pageIdx = (currentPage - 1).coerceIn(0, (totalPages - 1).coerceAtLeast(0))
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .verticalScroll(rememberScrollState())
-                                        .padding(12.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    PdfPageSurface(
-                                        pageIndex = pageIdx,
-                                        holder = holder!!,
-                                        pdfEngine = pdfEngine,
-                                        zoomScale = zoomScale,
-                                        rotationDeg = rotationDeg,
-                                        viewMode = viewMode,
-                                        analysis = pageAnalyses[pageIdx],
-                                        pageAnnotations = annotations.filter { it.pageIndex == pageIdx },
-                                        pageTextEdits = textEdits.filter { it.pageIndex == pageIdx },
-                                        selectedLineId = selectedTextLine?.id,
-                                        activeTool = activeTool,
-                                        activeColorArgb = activeAnnoColor,
-                                        awaitingMoveTap = awaitingMoveTap,
-                                        awaitingNewTextTap = awaitingNewTextTap,
-                                        onSelectLine = { line ->
-                                            selectedTextLine = line
-                                            editFontSizePt = line.fontSizePt
-                                            selectedTextEdit = textEdits.firstOrNull {
-                                                it.pageIndex == pageIdx && it.targetLineId == line.id
-                                            }
-                                        },
-                                        onSelectEdit = { editItem ->
-                                            selectedTextEdit = editItem
-                                            editFontSizePt = editItem.fontSizePt
-                                            editColorArgb = editItem.colorArgb
-                                        },
-                                        onTapPage = { normX, normY ->
-                                            if (viewMode == PdfViewMode.TEXT_EDIT) {
-                                                if (awaitingMoveTap && (selectedTextEdit != null || selectedTextLine != null)) {
-                                                    awaitingMoveTap = false
-                                                    val curEdit = selectedTextEdit
-                                                    val line = selectedTextLine
-                                                    if (curEdit != null) {
-                                                        val w = curEdit.currentRect.width
-                                                        val h = curEdit.currentRect.height
-                                                        val nextRect = NormRect(normX.coerceIn(0f, 0.9f), normY.coerceIn(0f, 0.95f), (normX + w).coerceAtMost(0.98f), (normY + h).coerceAtMost(0.98f))
-                                                        val moved = curEdit.copy(currentRect = nextRect, kind = if (curEdit.kind == TextEditKind.ADD) TextEditKind.ADD else TextEditKind.MOVE)
-                                                        applyMutation(PdfMutationAction.UpsertTextEdit(curEdit, moved))
-                                                        selectedTextEdit = moved
-                                                    } else if (line != null) {
-                                                        val w = line.rect.width
-                                                        val h = line.rect.height
-                                                        val nextRect = NormRect(normX.coerceIn(0f, 0.9f), normY.coerceIn(0f, 0.95f), (normX + w).coerceAtMost(0.98f), (normY + h).coerceAtMost(0.98f))
-                                                        val moved = PdfTextEditItem(
-                                                            id = "edit_${UUID.randomUUID()}",
-                                                            pageIndex = pageIdx,
-                                                            kind = TextEditKind.MOVE,
-                                                            targetLineId = line.id,
-                                                            originalRect = line.rect,
-                                                            currentRect = nextRect,
-                                                            originalText = line.text,
-                                                            editedText = line.text,
-                                                            fontSizePt = editFontSizePt,
-                                                            colorArgb = editColorArgb
-                                                        )
-                                                        applyMutation(PdfMutationAction.UpsertTextEdit(null, moved))
-                                                        selectedTextEdit = moved
-                                                    }
-                                                } else if (awaitingNewTextTap || isAddAnnotationTextSubMode) {
-                                                    awaitingNewTextTap = false
-                                                    val targetRect = NormRect(
-                                                        normX.coerceIn(0.05f, 0.72f),
-                                                        normY.coerceIn(0.05f, 0.90f),
-                                                        (normX + 0.36f).coerceAtMost(0.95f),
-                                                        (normY + 0.05f).coerceAtMost(0.96f)
-                                                    )
-                                                    textEditInput = ""
-                                                    showFreeTextDialogFor = Triple(pageIdx, targetRect, null)
-                                                }
-                                            }
-                                        },
-                                        onAddAnnotation = ::applyMutation,
-                                        onRemoveAnnotation = { item -> applyMutation(PdfMutationAction.RemoveAnnotation(item)) },
-                                        onRequestNoteDialog = { rect ->
-                                            noteInput = ""
-                                            showNoteDialogFor = pageIdx to rect
-                                        },
-                                        onRequestFreeTextDialog = { rect ->
-                                            textEditInput = ""
-                                            showFreeTextDialogFor = Triple(pageIdx, rect, null)
-                                        }
-                                    )
                                 }
                             }
                         }
@@ -1034,20 +1121,77 @@ fun PdfViewerScreen(
                                     }
 
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(8.dp))
-                                                .clickable {
-                                                    zoomScale = when {
-                                                        zoomScale < 1.15f -> 1.25f
-                                                        zoomScale < 1.4f -> 1.50f
-                                                        zoomScale < 1.8f -> 2.0f
-                                                        else -> 1.0f
-                                                    }
-                                                }
-                                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                                        IconButton(
+                                            onClick = {
+                                                zoomScale = (zoomScale / 1.2f).coerceIn(0.5f, 5.0f)
+                                                if (zoomScale <= 1.05f) scope.launch { hScrollState.animateScrollTo(0) }
+                                            },
+                                            modifier = Modifier.size(32.dp)
                                         ) {
-                                            Text("${(zoomScale * 100).roundToInt()}%", style = t.monoSm, color = c.onSurfaceSecondary)
+                                            Icon(Icons.Outlined.Remove, "Zoom out", tint = c.onSurface, modifier = Modifier.size(18.dp))
+                                        }
+                                        Box {
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .background(c.surfaceSecondary)
+                                                    .border(1.dp, c.border, RoundedCornerShape(8.dp))
+                                                    .clickable { showZoomMenu = true }
+                                                    .padding(horizontal = 7.dp, vertical = 4.dp)
+                                            ) {
+                                                Text("${(zoomScale * 100).roundToInt()}%", style = t.monoSm, color = c.onSurface)
+                                            }
+                                            DropdownMenu(
+                                                expanded = showZoomMenu,
+                                                onDismissRequest = { showZoomMenu = false }
+                                            ) {
+                                                DropdownMenuItem(
+                                                    text = { Text("Fit to width (100%)") },
+                                                    onClick = {
+                                                        showZoomMenu = false
+                                                        zoomScale = 1.0f
+                                                        scope.launch { hScrollState.animateScrollTo(0) }
+                                                    }
+                                                )
+                                                DropdownMenuItem(
+                                                    text = { Text("Fit to page") },
+                                                    onClick = {
+                                                        showZoomMenu = false
+                                                        val h = holder
+                                                        val vw = viewportRootBounds?.width ?: 1080f
+                                                        val vh = viewportRootBounds?.height ?: 1600f
+                                                        val ratio = if (h != null) pdfEngine.getPageAspectRatio(h, (currentPage - 1).coerceAtLeast(0)) else (612f / 792f)
+                                                        val basePageH = (vw - 24f) / ratio.coerceAtLeast(0.2f)
+                                                        val fitPageScale = ((vh - 24f) / basePageH.coerceAtLeast(1f)).coerceIn(0.5f, 1.0f)
+                                                        zoomScale = fitPageScale
+                                                        scope.launch { hScrollState.animateScrollTo(0) }
+                                                    }
+                                                )
+                                                DropdownMenuItem(
+                                                    text = { Text("Reset zoom") },
+                                                    onClick = {
+                                                        showZoomMenu = false
+                                                        zoomScale = 1.0f
+                                                        scope.launch { hScrollState.animateScrollTo(0) }
+                                                    }
+                                                )
+                                                HorizontalDivider()
+                                                listOf(1.25f, 1.5f, 2.0f, 3.0f, 4.0f).forEach { preset ->
+                                                    DropdownMenuItem(
+                                                        text = { Text("${(preset * 100).roundToInt()}%") },
+                                                        onClick = {
+                                                            showZoomMenu = false
+                                                            zoomScale = preset
+                                                        }
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        IconButton(
+                                            onClick = { zoomScale = (zoomScale * 1.2f).coerceIn(0.5f, 5.0f) },
+                                            modifier = Modifier.size(32.dp)
+                                        ) {
+                                            Icon(Icons.Outlined.Add, "Zoom in", tint = c.onSurface, modifier = Modifier.size(18.dp))
                                         }
                                         IconButton(
                                             onClick = {
@@ -1058,7 +1202,7 @@ fun PdfViewerScreen(
                                                 }
                                                 Toast.makeText(context, layoutMode.label, Toast.LENGTH_SHORT).show()
                                             },
-                                            modifier = Modifier.size(36.dp)
+                                            modifier = Modifier.size(34.dp)
                                         ) {
                                             Icon(Icons.Outlined.ViewDay, "Page layout mode", tint = c.onSurfaceSecondary, modifier = Modifier.size(20.dp))
                                         }
@@ -1633,7 +1777,11 @@ private fun PdfPageSurface(
     pageIndex: Int,
     holder: PdfRendererHolder,
     pdfEngine: PdfEngine,
+    pageWidthDp: Dp,
     zoomScale: Float,
+    viewportRootBounds: androidx.compose.ui.geometry.Rect?,
+    hScrollPx: Int,
+    vScrollPx: Int,
     rotationDeg: Float,
     viewMode: PdfViewMode,
     analysis: PdfPageAnalysis?,
@@ -1644,6 +1792,7 @@ private fun PdfPageSurface(
     activeColorArgb: Long,
     awaitingMoveTap: Boolean,
     awaitingNewTextTap: Boolean,
+    onDoubleTapZoom: (normX: Float) -> Unit,
     onSelectLine: (PdfTextLine) -> Unit,
     onSelectEdit: (PdfTextEditItem) -> Unit,
     onTapPage: (Float, Float) -> Unit,
@@ -1654,31 +1803,91 @@ private fun PdfPageSurface(
 ) {
     val c = ClearOffice.colors
     val t = ClearOffice.type
+    val density = LocalDensity.current
 
-    var bitmap by remember(pageIndex, zoomScale) { mutableStateOf<Bitmap?>(null) }
+    var bitmap by remember(pageIndex, holder) { mutableStateOf<Bitmap?>(null) }
+    var tileState by remember(pageIndex, holder) { mutableStateOf<Pair<NormRect, Bitmap>?>(null) }
+    var pageRootBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    var intrinsicAspect by remember(pageIndex, holder) { mutableFloatStateOf(612f / 792f) }
     var dragPoints by remember { mutableStateOf<List<NormPoint>>(emptyList()) }
 
-    LaunchedEffect(pageIndex, zoomScale, holder) {
-        val targetW = (920f * zoomScale.coerceIn(1f, 2.2f)).roundToInt()
-        bitmap = withContext(Dispatchers.IO) {
-            pdfEngine.renderPageBitmap(holder, pageIndex, targetW)
+    val desiredWidthPx = with(density) { (pageWidthDp.toPx() * 1.25f).roundToInt() }.coerceIn(640, 2800)
+
+    LaunchedEffect(pageIndex, holder) {
+        intrinsicAspect = withContext(Dispatchers.IO) {
+            pdfEngine.getPageAspectRatio(holder, pageIndex)
         }
     }
 
-    val aspect = remember(bitmap, analysis) {
+    LaunchedEffect(pageIndex, desiredWidthPx, holder) {
+        val next = withContext(Dispatchers.IO) {
+            pdfEngine.renderPageBitmap(holder, pageIndex, desiredWidthPx)
+        }
+        if (next != null) bitmap = next
+    }
+
+    // Deep-zoom tile rendering (renders razor-sharp cropped PDF region directly from vectors)
+    val virtualFullPx = with(density) { (pageWidthDp.toPx() * 1.25f).roundToInt() }
+    LaunchedEffect(pageIndex, zoomScale, hScrollPx, vScrollPx, pageRootBounds, viewportRootBounds, holder) {
+        if (zoomScale < 1.75f && virtualFullPx <= 2600) {
+            tileState = null
+            return@LaunchedEffect
+        }
+        val pRect = pageRootBounds ?: return@LaunchedEffect
+        val vRect = viewportRootBounds ?: return@LaunchedEffect
+        val pW = pRect.width
+        val pH = pRect.height
+        if (pW <= 10f || pH <= 10f) return@LaunchedEffect
+
+        val interLeft = max(pRect.left, vRect.left)
+        val interTop = max(pRect.top, vRect.top)
+        val interRight = min(pRect.right, vRect.right)
+        val interBottom = min(pRect.bottom, vRect.bottom)
+        if (interRight - interLeft < 40f || interBottom - interTop < 40f) {
+            return@LaunchedEffect
+        }
+
+        kotlinx.coroutines.delay(55)
+        val nl = (((interLeft - pRect.left) / pW) - 0.05f).coerceIn(0f, 0.94f)
+        val nt = (((interTop - pRect.top) / pH) - 0.05f).coerceIn(0f, 0.94f)
+        val nr = (((interRight - pRect.left) / pW) + 0.05f).coerceIn(nl + 0.06f, 1f)
+        val nb = (((interBottom - pRect.top) / pH) + 0.05f).coerceIn(nt + 0.06f, 1f)
+        val normRegion = NormRect(nl, nt, nr, nb)
+
+        val tileBmp = withContext(Dispatchers.IO) {
+            pdfEngine.renderPageTileBitmap(
+                holder = holder,
+                pageIndex = pageIndex,
+                virtualFullWidthPx = virtualFullPx.coerceIn(1800, 7200),
+                normLeft = nl,
+                normTop = nt,
+                normRight = nr,
+                normBottom = nb,
+                maxTileDimPx = 2200
+            )
+        }
+        if (tileBmp != null) {
+            tileState = normRegion to tileBmp
+        }
+    }
+
+    val aspect = remember(bitmap, analysis, intrinsicAspect) {
         val b = bitmap
         when {
             b != null && b.height > 0 -> b.width.toFloat() / b.height.toFloat()
             analysis != null && analysis.heightPt > 0 -> analysis.widthPt / analysis.heightPt
-            else -> 612f / 792f
+            else -> intrinsicAspect.coerceIn(0.25f, 4f)
         }
     }
 
-    // Match `dark_theme_pdf_reader`: crisp white PDF paper sheet on light or dark canvas!
+    // Match `dark_theme_pdf_reader`: crisp white PDF paper sheet scaled truly to pageWidthDp!
     Surface(
         modifier = Modifier
-            .fillMaxWidth()
+            .width(pageWidthDp)
             .aspectRatio(aspect)
+            .onGloballyPositioned { coords ->
+                pageRootBounds = coords.boundsInRoot()
+            }
             .graphicsLayer(rotationZ = rotationDeg),
         color = Color.White,
         shape = RoundedCornerShape(2.dp),
@@ -1727,6 +1936,10 @@ private fun PdfPageSurface(
                         )
                     } else {
                         detectTapGestures(
+                            onDoubleTap = { tap ->
+                                val nx = (tap.x / size.width).coerceIn(0f, 1f)
+                                onDoubleTapZoom(nx)
+                            },
                             onTap = { tap ->
                                 val nx = (tap.x / size.width).coerceIn(0f, 1f)
                                 val ny = (tap.y / size.height).coerceIn(0f, 1f)
@@ -1802,6 +2015,22 @@ private fun PdfPageSurface(
                     contentDescription = "PDF Page ${pageIndex + 1}",
                     contentScale = ContentScale.FillBounds,
                     modifier = Modifier.fillMaxSize()
+                )
+            }
+
+            tileState?.let { (region, tileBmp) ->
+                val txPx = (region.left * boxW).roundToInt()
+                val tyPx = (region.top * boxH).roundToInt()
+                val twDp = with(density) { (region.width * boxW).toDp() }
+                val thDp = with(density) { (region.height * boxH).toDp() }
+                Image(
+                    bitmap = tileBmp.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.FillBounds,
+                    modifier = Modifier
+                        .offset { IntOffset(txPx, tyPx) }
+                        .width(twDp)
+                        .height(thDp)
                 )
             }
 

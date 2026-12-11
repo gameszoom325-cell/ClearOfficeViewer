@@ -126,6 +126,7 @@ public static class SpreadsheetLoader
             maxCols = Math.Clamp(maxCols, 1, MaxDisplayColsPerSheet);
             ws.ColumnCount = maxCols;
 
+            double[] widths = new double[maxCols];
             for (int c = 0; c < maxCols; c++)
             {
                 double px = 100;
@@ -139,7 +140,7 @@ public static class SpreadsheetLoader
                 {
                     // Fallback to default width.
                 }
-                ws.ColumnWidthsPx.Add(px);
+                widths[c] = px;
             }
 
             for (int m = 0; m < srcSheet.NumMergedRegions; m++)
@@ -193,6 +194,12 @@ public static class SpreadsheetLoader
                         IsNumeric = isNumeric
                     };
 
+                    if (r < 200 && !string.IsNullOrEmpty(parsedCell.DisplayText))
+                    {
+                        double contentPx = Math.Clamp(parsedCell.DisplayText.Length * 7.6 + 22, 56, 380);
+                        if (contentPx > widths[c]) widths[c] = contentPx;
+                    }
+
                     ApplyCellStyle(workbook, cell, parsedCell);
                     rowCells.Add(parsedCell);
                 }
@@ -200,6 +207,7 @@ public static class SpreadsheetLoader
                 ws.Rows.Add(rowCells);
             }
 
+            ws.ColumnWidthsPx.AddRange(widths);
             parsed.Sheets.Add(ws);
         }
 

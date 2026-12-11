@@ -3,10 +3,13 @@ package com.clearoffice.viewer.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,7 +26,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -61,6 +66,7 @@ import com.clearoffice.viewer.ui.theme.ClearOffice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 @Composable
@@ -81,6 +87,7 @@ fun SpreadsheetViewerScreen(
     var searchOpen by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var menuExpanded by remember { mutableStateOf(false) }
+    var showZoomMenu by remember { mutableStateOf(false) }
     var showInfoDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(doc.localFile.absolutePath) {
@@ -138,27 +145,57 @@ fun SpreadsheetViewerScreen(
                         }
                     }
 
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { searchOpen = !searchOpen }, modifier = Modifier.size(36.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        IconButton(onClick = { searchOpen = !searchOpen }, modifier = Modifier.size(34.dp)) {
                             Icon(Icons.Outlined.Search, "Search workbook", tint = c.onSurfaceSecondary, modifier = Modifier.size(20.dp))
                         }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable {
-                                    zoomScale = when {
-                                        zoomScale < 0.9f -> 1.0f
-                                        zoomScale < 1.15f -> 1.25f
-                                        zoomScale < 1.35f -> 1.50f
-                                        else -> 0.85f
-                                    }
-                                }
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        IconButton(
+                            onClick = { zoomScale = (zoomScale / 1.18f).coerceIn(0.55f, 2.8f) },
+                            modifier = Modifier.size(30.dp)
                         ) {
-                            Text("${(zoomScale * 100).roundToInt()}%", style = t.monoSm, color = c.onSurfaceSecondary)
+                            Icon(Icons.Outlined.Remove, "Zoom out", tint = c.onSurface, modifier = Modifier.size(16.dp))
                         }
                         Box {
-                            IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(36.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(c.surfaceSecondary)
+                                    .border(1.dp, c.border, RoundedCornerShape(8.dp))
+                                    .clickable { showZoomMenu = true }
+                                    .padding(horizontal = 6.dp, vertical = 4.dp)
+                            ) {
+                                Text("${(zoomScale * 100).roundToInt()}%", style = t.monoSm, color = c.onSurface)
+                            }
+                            DropdownMenu(expanded = showZoomMenu, onDismissRequest = { showZoomMenu = false }) {
+                                DropdownMenuItem(
+                                    text = { Text("Actual size (100%)") },
+                                    onClick = { showZoomMenu = false; zoomScale = 1.0f }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Fit columns cleanly") },
+                                    onClick = { showZoomMenu = false; zoomScale = 0.85f }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Reset zoom") },
+                                    onClick = { showZoomMenu = false; zoomScale = 1.0f }
+                                )
+                                HorizontalDivider()
+                                listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f, 2.5f).forEach { preset ->
+                                    DropdownMenuItem(
+                                        text = { Text("${(preset * 100).roundToInt()}%") },
+                                        onClick = { showZoomMenu = false; zoomScale = preset }
+                                    )
+                                }
+                            }
+                        }
+                        IconButton(
+                            onClick = { zoomScale = (zoomScale * 1.18f).coerceIn(0.55f, 2.8f) },
+                            modifier = Modifier.size(30.dp)
+                        ) {
+                            Icon(Icons.Outlined.Add, "Zoom in", tint = c.onSurface, modifier = Modifier.size(16.dp))
+                        }
+                        Box {
+                            IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(34.dp)) {
                                 Icon(Icons.Outlined.MoreVert, "More", tint = c.onSurfaceSecondary, modifier = Modifier.size(20.dp))
                             }
                             DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
@@ -249,8 +286,25 @@ fun SpreadsheetViewerScreen(
                 .fillMaxWidth()
                 .background(c.surface)
                 .pointerInput(Unit) {
-                    detectTransformGestures { _, _, zoom, _ ->
-                        if (zoom != 1f) zoomScale = (zoomScale * zoom).coerceIn(0.75f, 1.8f)
+                    detectTapGestures(
+                        onDoubleTap = {
+                            zoomScale = if (zoomScale > 1.25f) 1.0f else 1.65f
+                        }
+                    )
+                }
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            if (event.changes.count { it.pressed } >= 2) {
+                                val zoomChange = event.calculateZoom()
+                                if (abs(zoomChange - 1f) > 0.002f) {
+                                    zoomScale = (zoomScale * zoomChange).coerceIn(0.55f, 2.8f)
+                                    event.changes.forEach { it.consume() }
+                                }
+                            }
+                            if (event.changes.none { it.pressed }) break
+                        }
                     }
                 }
         ) {
@@ -268,8 +322,7 @@ fun SpreadsheetViewerScreen(
                 else -> {
                     val colCount = currentSheet.colCount.coerceAtLeast(4).coerceAtMost(80)
                     val rowCount = currentSheet.rowCount.coerceAtLeast(10).coerceAtMost(2000)
-                    val colWidth = (104f * zoomScale).dp
-                    val rowNumWidth = (42f * zoomScale).dp
+                    val rowNumWidth = (44f * zoomScale).dp
                     val hScroll = rememberScrollState()
 
                     Column(modifier = Modifier.fillMaxSize().horizontalScroll(hScroll)) {
@@ -290,9 +343,10 @@ fun SpreadsheetViewerScreen(
                             }
                             for (colIdx in 0 until colCount) {
                                 val isSelCol = colIdx == selectedCell.second
+                                val colW = (currentSheet.widthDpForCol(colIdx) * zoomScale).dp
                                 Box(
                                     modifier = Modifier
-                                        .width(colWidth)
+                                        .width(colW)
                                         .height((32f * zoomScale).dp)
                                         .background(if (isSelCol) c.xlsTint else c.surfaceSecondary)
                                         .border(0.5.dp, c.border),
@@ -340,9 +394,10 @@ fun SpreadsheetViewerScreen(
                                         val borderColor = if (isActive) c.xlsInk else c.border
                                         val borderWidth = if (isActive) 2.dp else 0.5.dp
 
+                                        val cellW = (currentSheet.widthDpForCol(colIdx) * zoomScale).dp
                                         Box(
                                             modifier = Modifier
-                                                .width(colWidth)
+                                                .width(cellW)
                                                 .height((36f * zoomScale).dp)
                                                 .background(cellBg)
                                                 .border(borderWidth, borderColor)

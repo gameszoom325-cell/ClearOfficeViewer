@@ -14,6 +14,7 @@ public class FileFormatDetectorTests
     [InlineData("book.xls", SupportedFileKind.SpreadsheetLegacy)]
     [InlineData("sheet.xlsx", SupportedFileKind.SpreadsheetOpenXml)]
     [InlineData("data.csv", SupportedFileKind.Csv)]
+    [InlineData("config.xml", SupportedFileKind.Xml)]
     [InlineData("photo.png", SupportedFileKind.Image)]
     [InlineData("photo.jpg", SupportedFileKind.Image)]
     [InlineData("photo.webp", SupportedFileKind.Image)]

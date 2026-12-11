@@ -24,6 +24,7 @@ public static class FileAssociationService
         new(".xls",  "ClearOfficeViewer.Xls",  "ClearOffice Excel 97-2003 Workbook"),
         new(".xlsx", "ClearOfficeViewer.Xlsx", "ClearOffice Excel Workbook"),
         new(".csv",  "ClearOfficeViewer.Csv",  "ClearOffice CSV Spreadsheet"),
+        new(".xml",  "ClearOfficeViewer.Xml",  "ClearOffice XML Document"),
         new(".png",  "ClearOfficeViewer.Png",  "ClearOffice PNG Image"),
         new(".jpg",  "ClearOfficeViewer.Jpg",  "ClearOffice JPEG Image"),
         new(".jpeg", "ClearOfficeViewer.Jpeg", "ClearOffice JPEG Image"),

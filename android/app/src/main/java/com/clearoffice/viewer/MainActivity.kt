@@ -67,6 +67,7 @@ import com.clearoffice.viewer.ui.screens.RecentDocumentsScreen
 import com.clearoffice.viewer.ui.screens.SettingsScreen
 import com.clearoffice.viewer.ui.screens.SpreadsheetViewerScreen
 import com.clearoffice.viewer.ui.screens.WordViewerScreen
+import com.clearoffice.viewer.ui.screens.XmlViewerScreen
 import com.clearoffice.viewer.ui.theme.ClearOffice
 import com.clearoffice.viewer.ui.theme.ClearOfficeTheme
 
@@ -319,6 +320,15 @@ class MainActivity : ComponentActivity() {
                                     onShare = { viewModel.shareFile(doc.localFile, doc.uri.toString(), "image/*") }
                                 )
                             }
+
+                            DocumentKind.XML -> XmlViewerScreen(
+                                doc = doc,
+                                onProgressChanged = { summary ->
+                                    viewModel.updateDocumentProgress(doc.documentKey, 1, 1, summary)
+                                },
+                                onBack = { viewModel.navigateBack() },
+                                onShare = { viewModel.shareFile(doc.localFile, doc.uri.toString(), "application/xml") }
+                            )
 
                             DocumentKind.HTML, DocumentKind.UNKNOWN -> HtmlFallbackViewer(
                                 doc = doc,

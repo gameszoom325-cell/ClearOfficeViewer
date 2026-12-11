@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import android.util.LruCache
@@ -43,8 +44,9 @@ import kotlin.math.roundToInt
 class PdfEngine(private val context: Context) {
 
     private val renderLock = Any()
-    private val bitmapCache = object : LruCache<String, Bitmap>(18) {
-        override fun sizeOf(key: String, value: Bitmap): Int = 1
+    // Byte-budgeted LRU cache (~44 MB in KB) so high-res pages stay crisp without OOM
+    private val bitmapCache = object : LruCache<String, Bitmap>(44 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap): Int = max(1, value.allocationByteCount / 1024)
     }
 
     init {
@@ -61,13 +63,22 @@ class PdfEngine(private val context: Context) {
         bitmapCache.evictAll()
     }
 
+    fun getPageAspectRatio(holder: PdfRendererHolder, pageIndex: Int): Float = synchronized(renderLock) {
+        if (pageIndex < 0 || pageIndex >= holder.renderer.pageCount) return@synchronized 612f / 792f
+        holder.renderer.openPage(pageIndex).use { page ->
+            page.width.toFloat() / max(1, page.height).toFloat()
+        }
+    }
+
     fun renderPageBitmap(
         holder: PdfRendererHolder,
         pageIndex: Int,
         targetWidthPx: Int
     ): Bitmap? {
-        val safeWidth = targetWidthPx.coerceIn(120, 2200)
-        val cacheKey = "${pageIndex}_$safeWidth"
+        // Bucket width to nearest 64px so pinch zooming reuses nearby cached bitmaps smoothly
+        val bucketedWidth = ((targetWidthPx + 31) / 64) * 64
+        val safeWidth = bucketedWidth.coerceIn(240, 3200)
+        val cacheKey = "${holder.hashCode()}_p${pageIndex}_w$safeWidth"
         bitmapCache.get(cacheKey)?.let { cached ->
             if (!cached.isRecycled) return cached
         }
@@ -76,11 +87,55 @@ class PdfEngine(private val context: Context) {
             if (pageIndex < 0 || pageIndex >= holder.renderer.pageCount) return@synchronized null
             holder.renderer.openPage(pageIndex).use { page ->
                 val aspect = page.height.toFloat() / max(1, page.width).toFloat()
-                val targetHeight = max(1, (safeWidth * aspect).roundToInt()).coerceAtMost(3200)
+                val targetHeight = max(1, (safeWidth * aspect).roundToInt()).coerceAtMost(4400)
                 val bitmap = Bitmap.createBitmap(safeWidth, targetHeight, Bitmap.Config.ARGB_8888)
                 Canvas(bitmap).drawColor(Color.WHITE)
                 page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                 bitmapCache.put(cacheKey, bitmap)
+                bitmap
+            }
+        }
+    }
+
+    /**
+     * Renders a razor-sharp cropped tile directly from vector PDF instructions for deep zoom (>= 2x),
+     * avoiding multi-hundred-megabyte full-page bitmaps while keeping text crystal clear.
+     */
+    fun renderPageTileBitmap(
+        holder: PdfRendererHolder,
+        pageIndex: Int,
+        virtualFullWidthPx: Int,
+        normLeft: Float,
+        normTop: Float,
+        normRight: Float,
+        normBottom: Float,
+        maxTileDimPx: Int = 2048
+    ): Bitmap? {
+        val nW = (normRight - normLeft).coerceIn(0.02f, 1.0f)
+        val nH = (normBottom - normTop).coerceIn(0.02f, 1.0f)
+        return synchronized(renderLock) {
+            if (pageIndex < 0 || pageIndex >= holder.renderer.pageCount) return@synchronized null
+            holder.renderer.openPage(pageIndex).use { page ->
+                val aspect = page.height.toFloat() / max(1, page.width).toFloat()
+                val virtualFullH = virtualFullWidthPx * aspect
+                var tileW = max(64, (virtualFullWidthPx * nW).roundToInt())
+                var tileH = max(64, (virtualFullH * nH).roundToInt())
+                if (tileW > maxTileDimPx || tileH > maxTileDimPx) {
+                    val downScale = min(maxTileDimPx / tileW.toFloat(), maxTileDimPx / tileH.toFloat())
+                    tileW = max(64, (tileW * downScale).roundToInt())
+                    tileH = max(64, (tileH * downScale).roundToInt())
+                }
+
+                val scaleX = tileW / (page.width.toFloat() * nW)
+                val scaleY = tileH / (page.height.toFloat() * nH)
+                val matrix = Matrix().apply {
+                    postTranslate(-normLeft * page.width.toFloat(), -normTop * page.height.toFloat())
+                    postScale(scaleX, scaleY)
+                }
+
+                val bitmap = Bitmap.createBitmap(tileW, tileH, Bitmap.Config.ARGB_8888)
+                Canvas(bitmap).drawColor(Color.WHITE)
+                page.render(bitmap, null, matrix, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                 bitmap
             }
         }

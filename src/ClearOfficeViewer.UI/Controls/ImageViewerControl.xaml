@@ -3,6 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Background="Transparent"
              Focusable="True"
+             UseLayoutRounding="True"
+             RenderOptions.BitmapScalingMode="Fant"
              PreviewKeyDown="UserControl_PreviewKeyDown">
   <Grid>
     <ScrollViewer x:Name="ImageScrollViewer"
@@ -19,7 +21,9 @@
               BorderThickness="1">
         <Image x:Name="DisplayImage"
                Stretch="Fill"
-               RenderOptions.BitmapScalingMode="HighQuality" />
+               SnapsToDevicePixels="True"
+               UseLayoutRounding="True"
+               RenderOptions.BitmapScalingMode="Fant" />
       </Border>
     </ScrollViewer>
   </Grid>

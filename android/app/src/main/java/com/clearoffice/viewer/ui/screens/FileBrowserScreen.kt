@@ -91,6 +91,7 @@ fun FileBrowserScreen(
         DocumentKind.WORD to "DOCX",
         DocumentKind.POWERPOINT to "PPTX",
         DocumentKind.EXCEL to "XLSX",
+        DocumentKind.XML to "XML",
         DocumentKind.IMAGE to "Images"
     )
 

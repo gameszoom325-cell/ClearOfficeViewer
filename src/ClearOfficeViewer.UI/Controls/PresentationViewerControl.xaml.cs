@@ -174,8 +174,8 @@ public partial class PresentationViewerControl : UserControl, IViewerControl
     public void NextSlide() => SelectSlide(_currentIndex + 1);
     public void PreviousSlide() => SelectSlide(_currentIndex - 1);
 
-    public void ZoomIn() => SetZoomPercent(ZoomPercent + 15);
-    public void ZoomOut() => SetZoomPercent(ZoomPercent - 15);
+    public void ZoomIn() => SetZoomPercent(ZoomPercent * 1.15);
+    public void ZoomOut() => SetZoomPercent(ZoomPercent / 1.15);
 
     public void FitWidth()
     {
@@ -195,8 +195,24 @@ public partial class PresentationViewerControl : UserControl, IViewerControl
 
     public void SetZoomPercent(double percent)
     {
-        _zoom = Math.Clamp(percent, 25, 300) / 100.0;
+        double oldZoom = _zoom;
+        double newZoom = Math.Clamp(percent, 25, 400) / 100.0;
+        double ratio = oldZoom > 0 ? newZoom / oldZoom : 1.0;
+
+        double relX = SlideScrollViewer.ViewportWidth * 0.5;
+        double relY = SlideScrollViewer.ViewportHeight * 0.5;
+        double absX = SlideScrollViewer.HorizontalOffset + relX;
+        double absY = SlideScrollViewer.VerticalOffset + relY;
+
+        _zoom = newZoom;
         ApplyStageSize();
+
+        SlideScrollViewer.UpdateLayout();
+        if (SlideScrollViewer.ScrollableWidth > 0)
+            SlideScrollViewer.ScrollToHorizontalOffset(Math.Clamp(absX * ratio - relX, 0, SlideScrollViewer.ScrollableWidth));
+        if (SlideScrollViewer.ScrollableHeight > 0)
+            SlideScrollViewer.ScrollToVerticalOffset(Math.Clamp(absY * ratio - relY, 0, SlideScrollViewer.ScrollableHeight));
+
         RaiseStatusChanged();
     }
 

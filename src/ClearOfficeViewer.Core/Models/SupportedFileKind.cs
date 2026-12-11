@@ -13,6 +13,7 @@ public enum SupportedFileKind
     SpreadsheetLegacy,
     SpreadsheetOpenXml,
     Csv,
+    Xml,
     Image,
     Html
 }
@@ -39,6 +40,7 @@ public static class FileFormatDetector
         ".xls",
         ".xlsx",
         ".csv",
+        ".xml",
         ".png",
         ".jpg",
         ".jpeg",
@@ -50,11 +52,12 @@ public static class FileFormatDetector
     ];
 
     public const string OpenFileDialogFilter =
-        "All Supported Files|*.pdf;*.doc;*.docx;*.ppt;*.pptx;*.xls;*.xlsx;*.csv;*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.gif;*.html;*.htm|" +
+        "All Supported Files|*.pdf;*.doc;*.docx;*.ppt;*.pptx;*.xls;*.xlsx;*.csv;*.xml;*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.gif;*.html;*.htm|" +
         "PDF Documents (*.pdf)|*.pdf|" +
         "Word Documents (*.docx;*.doc)|*.docx;*.doc|" +
         "PowerPoint Presentations (*.pptx;*.ppt)|*.pptx;*.ppt|" +
         "Spreadsheets (*.xlsx;*.xls;*.csv)|*.xlsx;*.xls;*.csv|" +
+        "XML Documents (*.xml)|*.xml|" +
         "Images (*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.gif)|*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.gif|" +
         "Web Pages (*.html;*.htm)|*.html;*.htm|" +
         "All Files (*.*)|*.*";
@@ -92,6 +95,7 @@ public static class FileFormatDetector
             ".xls" => SupportedFileKind.SpreadsheetLegacy,
             ".xlsx" => SupportedFileKind.SpreadsheetOpenXml,
             ".csv" => SupportedFileKind.Csv,
+            ".xml" => SupportedFileKind.Xml,
             ".png" or ".jpg" or ".jpeg" or ".webp" or ".bmp" or ".gif" => SupportedFileKind.Image,
             ".html" or ".htm" => SupportedFileKind.Html,
             _ => SupportedFileKind.Unknown
@@ -132,6 +136,7 @@ public static class FileFormatDetector
         SupportedFileKind.SpreadsheetLegacy => "Excel 97-2003 Workbook",
         SupportedFileKind.SpreadsheetOpenXml => "Excel Workbook",
         SupportedFileKind.Csv => "CSV Spreadsheet",
+        SupportedFileKind.Xml => "XML Document",
         SupportedFileKind.Image => "Image File",
         SupportedFileKind.Html => "HTML Web Document",
         _ => "Document"
@@ -147,6 +152,7 @@ public static class FileFormatDetector
         SupportedFileKind.SpreadsheetLegacy => "XLS",
         SupportedFileKind.SpreadsheetOpenXml => "XLSX",
         SupportedFileKind.Csv => "CSV",
+        SupportedFileKind.Xml => "XML",
         SupportedFileKind.Image => "IMG",
         SupportedFileKind.Html => "HTML",
         _ => "FILE"

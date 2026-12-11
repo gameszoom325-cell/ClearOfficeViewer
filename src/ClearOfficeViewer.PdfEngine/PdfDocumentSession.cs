@@ -12,6 +12,8 @@ using Windows.Storage;
 using Windows.Storage.Streams;
 using PigPdfDocument = UglyToad.PdfPig.PdfDocument;
 using WinPdfDocument = Windows.Data.Pdf.PdfDocument;
+using WinRect = Windows.Foundation.Rect;
+using WinBitmapEncoder = Windows.Graphics.Imaging.BitmapEncoder;
 
 namespace ClearOfficeViewer.PdfEngine;
 
@@ -119,7 +121,7 @@ public sealed class PdfDocumentSession : IDisposable
             ObjectDisposedException.ThrowIf(_disposed, this);
             using var page = _winPdf.GetPage((uint)pageIndex);
             var size = page.Size;
-            uint safeWidth = Math.Clamp(destinationWidthPx, 64u, 4096u);
+            uint safeWidth = Math.Clamp(destinationWidthPx, 64u, 4800u);
             uint safeHeight = (uint)Math.Max(64, Math.Round(safeWidth * (size.Height / Math.Max(1.0, size.Width))));
 
             using var ras = new InMemoryRandomAccessStream();
@@ -127,7 +129,64 @@ public sealed class PdfDocumentSession : IDisposable
             {
                 DestinationWidth = safeWidth,
                 DestinationHeight = safeHeight,
-                BackgroundColor = Windows.UI.Color.FromArgb(255, 255, 255, 255)
+                BackgroundColor = Windows.UI.Color.FromArgb(255, 255, 255, 255),
+                BitmapEncoderId = WinBitmapEncoder.PngEncoderId
+            };
+
+            await page.RenderToStreamAsync(ras, options).AsTask(ct);
+            ras.Seek(0);
+
+            using var netStream = ras.AsStreamForRead();
+            var bmp = new BitmapImage();
+            bmp.BeginInit();
+            bmp.CacheOption = BitmapCacheOption.OnLoad;
+            bmp.StreamSource = netStream;
+            bmp.EndInit();
+            bmp.Freeze();
+            return bmp;
+        }
+        finally
+        {
+            _renderGate.Release();
+        }
+    }
+
+    public async Task<BitmapSource> RenderPageRegionAsync(
+        int pageIndex,
+        Rect normalizedRegion,
+        uint tileDestinationWidthPx,
+        CancellationToken ct = default)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (pageIndex < 0 || pageIndex >= PageCount)
+            throw new ArgumentOutOfRangeException(nameof(pageIndex));
+
+        await _renderGate.WaitAsync(ct);
+        try
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            using var page = _winPdf.GetPage((uint)pageIndex);
+            var size = page.Size;
+            double pw = Math.Max(1.0, size.Width);
+            double ph = Math.Max(1.0, size.Height);
+
+            double nx = Math.Clamp(normalizedRegion.X, 0.0, 0.96);
+            double ny = Math.Clamp(normalizedRegion.Y, 0.0, 0.96);
+            double nw = Math.Clamp(normalizedRegion.Width, 0.04, 1.0 - nx);
+            double nh = Math.Clamp(normalizedRegion.Height, 0.04, 1.0 - ny);
+
+            var srcRect = new WinRect(nx * pw, ny * ph, nw * pw, nh * ph);
+            uint safeW = Math.Clamp(tileDestinationWidthPx, 64u, 3840u);
+            uint safeH = (uint)Math.Clamp(Math.Round(safeW * (srcRect.Height / Math.Max(1.0, srcRect.Width))), 64, 3840);
+
+            using var ras = new InMemoryRandomAccessStream();
+            var options = new PdfPageRenderOptions
+            {
+                SourceRect = srcRect,
+                DestinationWidth = safeW,
+                DestinationHeight = safeH,
+                BackgroundColor = Windows.UI.Color.FromArgb(255, 255, 255, 255),
+                BitmapEncoderId = WinBitmapEncoder.PngEncoderId
             };
 
             await page.RenderToStreamAsync(ras, options).AsTask(ct);

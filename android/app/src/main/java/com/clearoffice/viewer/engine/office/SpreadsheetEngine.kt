@@ -25,9 +25,11 @@ data class WorksheetModel(
     val name: String,
     val rowCount: Int,
     val colCount: Int,
-    val cells: Map<Pair<Int, Int>, SpreadsheetCell>
+    val cells: Map<Pair<Int, Int>, SpreadsheetCell>,
+    val colWidthsDp: List<Float> = emptyList()
 ) {
     fun cellAt(row: Int, col: Int): SpreadsheetCell? = cells[row to col]
+    fun widthDpForCol(col: Int): Float = colWidthsDp.getOrElse(col) { 108f }
 }
 
 data class WorkbookModel(
@@ -139,11 +141,13 @@ object SpreadsheetEngine {
                 )
             }
         }
+        val widths = computeColumnWidths(maxCols, cells)
         return WorksheetModel(
             name = "CSV",
             rowCount = max(parsedRows.size, 1),
             colCount = maxCols,
-            cells = cells
+            cells = cells,
+            colWidthsDp = widths
         )
     }
 
@@ -183,12 +187,14 @@ object SpreadsheetEngine {
                         }
                     }
                 }
+                val finalCols = max(maxCol, 1)
                 result.add(
                     WorksheetModel(
                         name = sheet.sheetName ?: "Sheet${s + 1}",
                         rowCount = max(maxRow, 1),
-                        colCount = max(maxCol, 1),
-                        cells = cells
+                        colCount = finalCols,
+                        cells = cells,
+                        colWidthsDp = computeColumnWidths(finalCols, cells)
                     )
                 )
             }
@@ -348,8 +354,25 @@ object SpreadsheetEngine {
             name = sheetName,
             rowCount = maxRow,
             colCount = maxCol,
-            cells = cells
+            cells = cells,
+            colWidthsDp = computeColumnWidths(maxCol, cells)
         )
+    }
+
+    private fun computeColumnWidths(
+        colCount: Int,
+        cells: Map<Pair<Int, Int>, SpreadsheetCell>
+    ): List<Float> {
+        val count = colCount.coerceIn(1, 200)
+        val widths = FloatArray(count) { 88f }
+        for ((key, cell) in cells) {
+            val col = key.second
+            if (col in 0 until count) {
+                val est = (cell.displayValue.length * 7.8f + 22f).coerceIn(72f, 260f)
+                if (est > widths[col]) widths[col] = est
+            }
+        }
+        return widths.toList()
     }
 
     private fun formatRawValue(raw: String): String {

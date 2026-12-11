@@ -5,9 +5,16 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -78,6 +85,7 @@ import com.clearoffice.viewer.ui.components.InlineSearchBar
 import com.clearoffice.viewer.ui.theme.ClearOffice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 @Composable
@@ -101,6 +109,7 @@ fun WordViewerScreen(
     var searchOpen by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var menuExpanded by remember { mutableStateOf(false) }
+    var showZoomMenu by remember { mutableStateOf(false) }
     var showInfoDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(doc.localFile.absolutePath) {
@@ -247,9 +256,24 @@ fun WordViewerScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .pointerInput(Unit) {
-                    detectTransformGestures { _, _, zoom, _ ->
-                        if (zoom != 1f) {
-                            zoomScale = (zoomScale * zoom).coerceIn(0.75f, 2.0f)
+                    detectTapGestures(
+                        onDoubleTap = {
+                            zoomScale = if (zoomScale > 1.25f) 1.0f else 1.75f
+                        }
+                    )
+                }
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            if (event.changes.count { it.pressed } >= 2) {
+                                val zoomChange = event.calculateZoom()
+                                if (abs(zoomChange - 1f) > 0.002f) {
+                                    zoomScale = (zoomScale * zoomChange).coerceIn(0.70f, 3.0f)
+                                    event.changes.forEach { it.consume() }
+                                }
+                            }
+                            if (event.changes.none { it.pressed }) break
                         }
                     }
                 }
@@ -353,13 +377,41 @@ fun WordViewerScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             IconButton(
-                                onClick = { zoomScale = (zoomScale - 0.15f).coerceAtLeast(0.75f) },
+                                onClick = { zoomScale = (zoomScale - 0.15f).coerceAtLeast(0.70f) },
                                 modifier = Modifier.fillMaxSize()
                             ) {
                                 Icon(Icons.Outlined.Remove, "Zoom out", tint = c.onSurface, modifier = Modifier.size(18.dp))
                             }
                         }
-                        Text("${(zoomScale * 100).roundToInt()}%", style = t.monoSm, color = c.onSurface)
+                        Box {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(c.surfaceSecondary)
+                                    .border(1.dp, c.border, RoundedCornerShape(8.dp))
+                                    .clickable { showZoomMenu = true }
+                                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                            ) {
+                                Text("${(zoomScale * 100).roundToInt()}%", style = t.monoSm, color = c.onSurface)
+                            }
+                            DropdownMenu(expanded = showZoomMenu, onDismissRequest = { showZoomMenu = false }) {
+                                DropdownMenuItem(
+                                    text = { Text("Fit width (100%)") },
+                                    onClick = { showZoomMenu = false; zoomScale = 1.0f }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Reset zoom") },
+                                    onClick = { showZoomMenu = false; zoomScale = 1.0f }
+                                )
+                                HorizontalDivider()
+                                listOf(0.85f, 1.0f, 1.25f, 1.5f, 2.0f, 2.5f).forEach { preset ->
+                                    DropdownMenuItem(
+                                        text = { Text("${(preset * 100).roundToInt()}%") },
+                                        onClick = { showZoomMenu = false; zoomScale = preset }
+                                    )
+                                }
+                            }
+                        }
                         Box(
                             modifier = Modifier
                                 .size(32.dp)
@@ -368,7 +420,7 @@ fun WordViewerScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             IconButton(
-                                onClick = { zoomScale = (zoomScale + 0.15f).coerceAtMost(2.0f) },
+                                onClick = { zoomScale = (zoomScale + 0.15f).coerceAtMost(3.0f) },
                                 modifier = Modifier.fillMaxSize()
                             ) {
                                 Icon(Icons.Outlined.Add, "Zoom in", tint = c.onSurface, modifier = Modifier.size(18.dp))
@@ -433,26 +485,34 @@ private fun WordBlockRenderer(block: WordBlock, zoom: Float, query: String) {
             )
         }
         is WordBlock.TableBlock -> {
+            val cols = maxOf(block.headers.size, block.rows.maxOfOrNull { it.size } ?: 1).coerceAtLeast(1)
+            val useHorizontalScroll = cols >= 3 || zoom > 1.2f
+            val hTableScroll = rememberScrollState()
+            val colWidthDp = (116f * zoom.coerceIn(0.85f, 2.2f)).dp
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(4.dp))
                     .border(1.dp, c.border, RoundedCornerShape(4.dp))
+                    .then(if (useHorizontalScroll) Modifier.horizontalScroll(hTableScroll) else Modifier)
             ) {
                 if (block.headers.isNotEmpty()) {
                     Row(
                         modifier = Modifier
-                            .fillMaxWidth()
+                            .then(if (useHorizontalScroll) Modifier else Modifier.fillMaxWidth())
                             .background(c.surfaceSecondary)
                             .padding(horizontal = 10.dp, vertical = 8.dp)
                     ) {
-                        block.headers.forEachIndexed { idx, col ->
+                        for (idx in 0 until cols) {
+                            val colText = block.headers.getOrElse(idx) { "" }
                             Text(
-                                text = col,
-                                style = t.labelSm.copy(fontSize = (11f * zoom).sp),
+                                text = colText,
+                                style = t.labelSm.copy(fontSize = (11.5f * zoom).sp, lineHeight = (16f * zoom).sp),
                                 color = c.onSurface,
-                                textAlign = if (idx > 0 && block.headers.size <= 3 && col.any { it.isDigit() }) TextAlign.Start else TextAlign.Start,
-                                modifier = Modifier.weight(1f).padding(end = 4.dp)
+                                textAlign = TextAlign.Start,
+                                modifier = (if (useHorizontalScroll) Modifier.width(colWidthDp) else Modifier.weight(1f))
+                                    .padding(end = 6.dp)
                             )
                         }
                     }
@@ -461,16 +521,16 @@ private fun WordBlockRenderer(block: WordBlock, zoom: Float, query: String) {
                 block.rows.forEachIndexed { rIdx, row ->
                     Row(
                         modifier = Modifier
-                            .fillMaxWidth()
+                            .then(if (useHorizontalScroll) Modifier else Modifier.fillMaxWidth())
                             .padding(horizontal = 10.dp, vertical = 8.dp)
                     ) {
-                        val cols = maxOf(block.headers.size, row.size).coerceAtLeast(1)
                         for (cIdx in 0 until cols) {
                             Text(
                                 text = row.getOrElse(cIdx) { "" },
-                                style = t.bodySm.copy(fontSize = (12f * zoom).sp),
+                                style = t.bodySm.copy(fontSize = (12.5f * zoom).sp, lineHeight = (17.5f * zoom).sp),
                                 color = c.onSurface,
-                                modifier = Modifier.weight(1f).padding(end = 4.dp)
+                                modifier = (if (useHorizontalScroll) Modifier.width(colWidthDp) else Modifier.weight(1f))
+                                    .padding(end = 6.dp)
                             )
                         }
                     }
@@ -485,13 +545,14 @@ private fun WordBlockRenderer(block: WordBlock, zoom: Float, query: String) {
                 BitmapFactory.decodeByteArray(block.bytes, 0, block.bytes.size)
             }
             if (bmp != null) {
+                val imgAspect = (bmp.width.toFloat() / bmp.height.coerceAtLeast(1).toFloat()).coerceIn(0.2f, 5.0f)
                 Image(
                     bitmap = bmp.asImageBitmap(),
                     contentDescription = block.name,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(220.dp)
+                        .aspectRatio(imgAspect)
                         .clip(RoundedCornerShape(4.dp))
                         .border(1.dp, c.border, RoundedCornerShape(4.dp))
                 )

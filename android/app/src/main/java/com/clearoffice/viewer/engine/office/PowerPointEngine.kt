@@ -29,7 +29,8 @@ data class SlidePageModel(
 data class PresentationModel(
     val fileName: String,
     val formatLabel: String,
-    val slides: List<SlidePageModel>
+    val slides: List<SlidePageModel>,
+    val slideAspectRatio: Float = 16f / 9f
 ) {
     val slideCount: Int get() = slides.size.coerceAtLeast(1)
 }
@@ -59,8 +60,33 @@ object PowerPointEngine {
         return PresentationModel(
             fileName = displayName,
             formatLabel = if (ext == "ppt") "PPT" else "PPTX",
-            slides = finalSlides
+            slides = finalSlides,
+            slideAspectRatio = if (ext == "pptx" || isZipFile(file)) readPptxSlideAspectRatio(file) else (4f / 3f)
         )
+    }
+
+    private fun readPptxSlideAspectRatio(file: File): Float {
+        runCatching {
+            ZipFile(file).use { zip ->
+                val pres = zip.getEntry("ppt/presentation.xml") ?: return 16f / 9f
+                val bytes = zip.getInputStream(pres).use { it.readBytes() }
+                val parser = Xml.newPullParser()
+                parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
+                parser.setInput(ByteArrayInputStream(bytes), "UTF-8")
+                var ev = parser.eventType
+                while (ev != XmlPullParser.END_DOCUMENT) {
+                    if (ev == XmlPullParser.START_TAG && localName(parser.name) == "sldSz") {
+                        val cx = parser.getAttributeValue(null, "cx")?.toFloatOrNull()
+                        val cy = parser.getAttributeValue(null, "cy")?.toFloatOrNull()
+                        if (cx != null && cy != null && cy > 0f) {
+                            return (cx / cy).coerceIn(0.5f, 3.0f)
+                        }
+                    }
+                    ev = parser.next()
+                }
+            }
+        }
+        return 16f / 9f
     }
 
     private fun parsePptx(file: File): List<SlidePageModel> {

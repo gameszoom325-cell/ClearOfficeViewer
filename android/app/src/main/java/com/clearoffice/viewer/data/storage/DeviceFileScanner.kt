@@ -426,6 +426,7 @@ class DeviceFileScanner(private val context: Context) {
         DocumentKind.WORD -> "docx"
         DocumentKind.POWERPOINT -> "pptx"
         DocumentKind.EXCEL -> "xlsx"
+        DocumentKind.XML -> "xml"
         DocumentKind.IMAGE -> "png"
         DocumentKind.HTML -> "html"
         DocumentKind.UNKNOWN -> "bin"

@@ -114,6 +114,7 @@ fun RecentDocumentsScreen(
         DocumentKind.WORD to "Word",
         DocumentKind.POWERPOINT to "PowerPoint",
         DocumentKind.EXCEL to "Excel",
+        DocumentKind.XML to "XML",
         DocumentKind.IMAGE to "Images"
     )
 

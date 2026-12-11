@@ -64,7 +64,8 @@ public class SettingsAndAssociationsTests
     {
         string cmd = FileAssociationService.GetOpenCommand(@"C:\Program Files\ClearOffice Viewer\ClearOfficeViewer.exe");
         Assert.Equal("\"C:\\Program Files\\ClearOffice Viewer\\ClearOfficeViewer.exe\" \"%1\"", cmd);
-        Assert.Equal(16, FileAssociationService.SupportedAssociations.Count);
+        Assert.Equal(17, FileAssociationService.SupportedAssociations.Count);
+        Assert.Contains(FileAssociationService.SupportedAssociations, a => a.Extension == ".xml");
     }
 
     [Fact]

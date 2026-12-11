@@ -198,9 +198,30 @@ public partial class SpreadsheetViewerControl : UserControl, IViewerControl
         }
     }
 
-    public void ZoomIn() => SetZoomPercent(ZoomPercent + 15);
-    public void ZoomOut() => SetZoomPercent(ZoomPercent - 15);
-    public void FitWidth() => SetZoomPercent(100);
+    public void ZoomIn() => SetZoomPercent(ZoomPercent * 1.15);
+    public void ZoomOut() => SetZoomPercent(ZoomPercent / 1.15);
+
+    public void FitWidth()
+    {
+        if (_workbook == null || _workbook.Sheets.Count == 0)
+        {
+            SetZoomPercent(100);
+            return;
+        }
+        var ws = _workbook.Sheets[_activeSheetIndex];
+        double totalColsWidth = SheetGrid.RowHeaderWidth + ws.ColumnWidthsPx.Sum();
+        double availW = Math.Max(300, SheetGrid.ActualWidth - 28);
+        if (totalColsWidth > 1 && availW > 100)
+        {
+            double targetPct = Math.Clamp((availW / totalColsWidth) * 100.0, 50, 200);
+            SetZoomPercent(targetPct);
+        }
+        else
+        {
+            SetZoomPercent(100);
+        }
+    }
+
     public void FitPage() => SetZoomPercent(100);
 
     public void SetZoomPercent(double percent)
